@@ -79,7 +79,15 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
 
   function handleApplyPasteToCounts() {
     if (!parsedPaste || parsedPaste.errors.length > 0) return;
-    const merged = mergeDuplicatePortalRows(parsedPaste.rows, pasteConfirmMerge);
+    const effectiveMerge =
+      pasteConfirmMerge.length > 0 ? pasteConfirmMerge : parsedPaste.duplicateCourseCodes;
+    const merged = mergeDuplicatePortalRows(parsedPaste.rows, effectiveMerge);
+    if (parsedPaste.detectedStudentName && !name) {
+      setName(parsedPaste.detectedStudentName);
+    }
+    if (parsedPaste.detectedGroupHint) {
+      setLabGroup(parsedPaste.detectedGroupHint);
+    }
     const next = { ...courseInputs };
     for (const r of merged) {
       if (r.courseCode && next[r.courseCode]) {

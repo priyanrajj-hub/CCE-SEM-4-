@@ -800,12 +800,24 @@ export interface ParsedPortalImport {
     courseCode: string | null;
     attended: number;
     conducted: number;
+    dutyLeave?: number;
+    medical?: number;
+    faculty?: string;
   }>;
   duplicateCourseCodes: string[];
   errors: string[];
+  detectedFormat: "amrita_portal" | "table";
+  detectedStudentName?: string;
+  detectedGroupHint?: LabGroup;
 }
 
-/** Parse pasted portal attendance table or CSV (handles duplicate lab rows). */
+const COURSE_CODE_RE = /(23CCE\d{3}|23LSE\d{3}|22ADM\d{3}|23LAW\d{3}|25IPT\d{2})/i;
+
+/**
+ * Parse pasted portal attendance data:
+ * 1) Full Ctrl+A copy-paste (or 10-col TSV) from Amrita Student Portal (Beta)
+ * 2) Simple CSV/TSV/line rows like "23CCE211, 14, 16"
+ */
 export function parsePortalPaste(rawText: string, asOfDate?: string): ParsedPortalImport {
   const lines = rawText
     .split(/\r?\n/)
@@ -815,63 +827,170 @@ export function parsePortalPaste(rawText: string, asOfDate?: string): ParsedPort
   const rows: ParsedPortalImport["rows"] = [];
   const errors: string[] = [];
 
-  for (let idx = 0; idx < lines.length; idx++) {
-    const line = lines[idx];
-    // Skip header lines
-    if (/course|subject|attended|conducted|total|present/i.test(line) && !/\d/.test(line)) {
-      continue;
+  const isAmritaPortalDump =
+    /Student Portal|Class Name|Duty Leave|B\.Tech\.\./i.test(rawText) ||
+    lines.some((l) => /^\d{1,2}\tB\.Tech/i.test(l));
+
+  let detectedStudentName: string | undefined;
+  let detectedGroupHint: LabGroup | undefined;
+
+  if (isAmritaPortalDump) {
+    // Extract optional student name from "[NAME](https://students.amrita.edu/...)" or line after Student Portal (Beta)
+    const linkName = rawText.match(/^\[([A-Z][A-Z\s.]{2,40})\]\(https:\/\/students\.amrita\.edu/m);
+    if (linkName) {
+      detectedStudentName = linkName[1].trim();
+    } else {
+      const idxPortal = lines.findIndex((l) => /Student Portal/i.test(l));
+      if (idxPortal >= 0 && lines[idxPortal + 1] && !/^(Home|Client|Attendance)/i.test(lines[idxPortal + 1])) {
+        detectedStudentName = lines[idxPortal + 1].replace(/^\[|\]\(.*$/g, "").trim();
+      }
     }
 
-    // Split by tab, comma, or pipe
-    const cells = line.split(/[\t,|]+/).map((c) => c.trim()).filter(Boolean);
-    let label = "";
-    let nums: number[] = [];
+    // Check if tab-separated 10-column rows exist first
+    let parsedTsv = false;
+    for (let idx = 0; idx < lines.length; idx++) {
+      const cells = lines[idx].split("\t").map((c) => c.trim());
+      if (
+        cells.length >= 9 &&
+        /^\d{1,2}$/.test(cells[0]) &&
+        COURSE_CODE_RE.test(`${cells[1]} ${cells[2]}`)
+      ) {
+        parsedTsv = true;
+        const codeMatch = `${cells[1]} ${cells[2]}`.match(COURSE_CODE_RE);
+        const code = codeMatch ? resolveCourseCode(codeMatch[1]) : null;
+        const conducted = Number(cells[4]);
+        const attended = Number(cells[5]);
+        const dutyLeave = Number(cells[6] || "0");
+        const medical = Number(cells[9] || "0");
 
-    if (cells.length >= 3) {
-      label = cells[0];
-      const numericCells = cells.slice(1).filter((c) => /^\d+$/.test(c));
-      nums = numericCells.map(Number);
-      // Also handle "12/15" or "12 of 15"
-      if (nums.length < 2) {
-        const slashMatch = line.match(/(\d+)\s*(?:\/|of)\s*(\d+)/i);
-        if (slashMatch) {
-          nums = [Number(slashMatch[1]), Number(slashMatch[2])];
+        if (/23CCE285.*Gr1/i.test(cells[1]) && conducted > 0) detectedGroupHint = "A";
+        if (/23CCE285.*Gr2/i.test(cells[1]) && conducted > 0) detectedGroupHint = "B";
+
+        if (Number.isInteger(attended) && Number.isInteger(conducted) && attended <= conducted) {
+          rows.push({
+            rawCourseLabel: cells[1] || cells[2],
+            courseCode: code,
+            attended,
+            conducted,
+            dutyLeave: Number.isFinite(dutyLeave) ? dutyLeave : 0,
+            medical: Number.isFinite(medical) ? medical : 0,
+            faculty: cells[3],
+          });
         }
       }
-    } else {
-      // Single-line pattern like "23CCE211 12 15" or "23CCE211: 12/15"
-      const m = line.match(/^([A-Za-z0-9\s().-]+?)[\s:,-]+(\d+)\s*(?:\/|of|\s)\s*(\d+)/i);
-      if (m) {
-        label = m[1].trim();
-        nums = [Number(m[2]), Number(m[3])];
+    }
+
+    // Multi-line Ctrl+A format: SlNo \n ClassName \n Course \n Faculty \n Total \n Present \n DutyLeave \n Absent \n Percentage \n Medical
+    if (!parsedTsv) {
+      for (let i = 0; i + 9 < lines.length; i++) {
+        if (!/^\d{1,2}$/.test(lines[i])) continue;
+        const className = lines[i + 1];
+        const courseLine = lines[i + 2];
+        if (!COURSE_CODE_RE.test(className) && !COURSE_CODE_RE.test(courseLine)) continue;
+
+        const faculty = lines[i + 3];
+        const totalStr = lines[i + 4];
+        const presentStr = lines[i + 5];
+        const dutyStr = lines[i + 6];
+        const absentStr = lines[i + 7];
+        const pctStr = lines[i + 8];
+        const medStr = lines[i + 9];
+
+        if (
+          !/^\d+$/.test(totalStr) ||
+          !/^\d+$/.test(presentStr) ||
+          !/^\d+$/.test(dutyStr) ||
+          !/^\d+$/.test(absentStr) ||
+          !/^\d+(?:\.\d+)?$/.test(pctStr) ||
+          !/^\d+$/.test(medStr)
+        ) {
+          continue;
+        }
+
+        const conducted = Number(totalStr);
+        const attended = Number(presentStr);
+        const dutyLeave = Number(dutyStr);
+        const medical = Number(medStr);
+        const codeMatch = `${className} ${courseLine}`.match(COURSE_CODE_RE);
+        const resolved = codeMatch ? resolveCourseCode(codeMatch[1]) : null;
+
+        if (/23CCE285.*Gr1/i.test(className) && conducted > 0) detectedGroupHint = "A";
+        if (/23CCE285.*Gr2/i.test(className) && conducted > 0) detectedGroupHint = "B";
+
+        if (attended > conducted) {
+          errors.push(`Row ${lines[i]} (${className}): Present (${attended}) exceeds Total (${conducted}).`);
+        } else {
+          rows.push({
+            rawCourseLabel: className,
+            courseCode: resolved,
+            attended,
+            conducted,
+            dutyLeave,
+            medical,
+            faculty,
+          });
+        }
+        i += 9; // jump past this 10-line block
       }
     }
 
-    if (!label || nums.length < 2) {
-      errors.push(`Line ${idx + 1}: Could not parse course and present/total numbers ("${line}").`);
-      continue;
+    if (rows.length === 0 && errors.length === 0) {
+      errors.push("Detected Amrita Portal header, but could not find any course attendance rows.");
     }
+  } else {
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx];
+      if (/course|subject|attended|conducted|total|present/i.test(line) && !/\d/.test(line)) {
+        continue;
+      }
 
-    const [attended, conducted] = nums;
-    if (!Number.isInteger(attended) || !Number.isInteger(conducted) || attended < 0 || conducted < 0) {
-      errors.push(`Line ${idx + 1}: Counts must be whole non-negative numbers.`);
-      continue;
+      const cells = line.split(/[\t,|]+/).map((c) => c.trim()).filter(Boolean);
+      let label = "";
+      let nums: number[] = [];
+
+      if (cells.length >= 3) {
+        label = cells[0];
+        const numericCells = cells.slice(1).filter((c) => /^\d+$/.test(c));
+        nums = numericCells.map(Number);
+        if (nums.length < 2) {
+          const slashMatch = line.match(/(\d+)\s*(?:\/|of)\s*(\d+)/i);
+          if (slashMatch) {
+            nums = [Number(slashMatch[1]), Number(slashMatch[2])];
+          }
+        }
+      } else {
+        const m = line.match(/^([A-Za-z0-9\s().-]+?)[\s:,-]+(\d+)\s*(?:\/|of|\s)\s*(\d+)/i);
+        if (m) {
+          label = m[1].trim();
+          nums = [Number(m[2]), Number(m[3])];
+        }
+      }
+
+      if (!label || nums.length < 2) {
+        errors.push(`Line ${idx + 1}: Could not parse course and present/total numbers ("${line}").`);
+        continue;
+      }
+
+      const [attended, conducted] = nums;
+      if (!Number.isInteger(attended) || !Number.isInteger(conducted) || attended < 0 || conducted < 0) {
+        errors.push(`Line ${idx + 1}: Counts must be whole non-negative numbers.`);
+        continue;
+      }
+      if (attended > conducted) {
+        errors.push(`Line ${idx + 1}: Present (${attended}) cannot exceed total held (${conducted}).`);
+        continue;
+      }
+
+      const codeMatch = label.match(COURSE_CODE_RE);
+      const resolved = resolveCourseCode(codeMatch ? codeMatch[1] : label);
+
+      rows.push({
+        rawCourseLabel: label,
+        courseCode: resolved,
+        attended,
+        conducted,
+      });
     }
-    if (attended > conducted) {
-      errors.push(`Line ${idx + 1}: Present (${attended}) cannot exceed total held (${conducted}).`);
-      continue;
-    }
-
-    // Extract course code if embedded in label
-    const codeMatch = label.match(/\b(23CCE\d{3}|23LSE\d{3}|22ADM\d{3}|23LAW\d{3}|25IPT\d{2})\b/i);
-    const resolved = resolveCourseCode(codeMatch ? codeMatch[1] : label);
-
-    rows.push({
-      rawCourseLabel: label,
-      courseCode: resolved,
-      attended,
-      conducted,
-    });
   }
 
   // Detect duplicate rows for the same course (e.g., lab split across portal batches)
@@ -886,7 +1005,14 @@ export function parsePortalPaste(rawText: string, asOfDate?: string): ParsedPort
     .map(([code]) => code);
 
   void asOfDate;
-  return { rows, duplicateCourseCodes, errors };
+  return {
+    rows,
+    duplicateCourseCodes,
+    errors,
+    detectedFormat: isAmritaPortalDump ? "amrita_portal" : "table",
+    detectedStudentName,
+    detectedGroupHint,
+  };
 }
 
 export function mergeDuplicatePortalRows(

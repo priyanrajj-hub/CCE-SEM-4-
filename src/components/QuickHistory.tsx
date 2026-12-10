@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check, Clock, Copy, ExternalLink, HelpCircle, X } from "lucide-react";
-import { classifyRisk, formatFloorPercent } from "@/lib/attendance/engine";
+import {
+  classifyRisk,
+  formatFloorPercent,
+  mergeDuplicatePortalRows,
+  parsePortalPaste,
+} from "@/lib/attendance/engine";
 import {
   countsFromHistory,
   slotKey,
@@ -31,7 +36,7 @@ export function QuickHistory({
   onDone: () => void;
   compactConfirm?: boolean;
 }) {
-  const { activeGroup, state, applyPortalImport } = useAppStore();
+  const { activeGroup, state, applyPortalImport, updateProfileFields } = useAppStore();
   const [upto, setUpto] = useState(toIstDateString());
   const [marks, setMarks] = useState<Record<string, Mark>>({});
   const [confirming, setConfirming] = useState(false);
@@ -88,14 +93,54 @@ export function QuickHistory({
     update(Object.fromEntries(slots.map((s) => [slotKey(s), m])));
 
   function importPortal() {
-    const r = marksFromPortal(paste, allSlots);
-    if (r.matched === 0) {
-      setNote("Nothing matched your timetable. Check the pasted AMR1 code and your lab group.");
+    if (paste.trim().startsWith("AMR1")) {
+      const r = marksFromPortal(paste, allSlots);
+      if (r.matched === 0) {
+        setNote("Nothing matched your timetable. Check the pasted AMR1 code and your lab group.");
+        return;
+      }
+      update(r.marks);
+      setPaste("");
+      setNote(`${r.matched} classes filled from the portal. Review the grid below, then save.`);
       return;
     }
-    update(r.marks);
-    setPaste("");
-    setNote(`${r.matched} classes filled from the portal. Review the grid below, then save.`);
+
+    // Fallback: user pasted full Student Portal (Beta) Ctrl+A text or table rows!
+    const parsed = parsePortalPaste(paste, upto);
+    if (parsed.rows.length > 0 && parsed.errors.length === 0) {
+      const merged = mergeDuplicatePortalRows(parsed.rows, parsed.duplicateCourseCodes);
+      const snapshot = merged
+        .filter((r) => r.courseCode !== null)
+        .map((r) => ({
+          courseCode: r.courseCode!,
+          attended: r.attended,
+          conducted: r.conducted,
+          asOfDate: upto,
+          asOfPeriod: 7,
+        }));
+      if (snapshot.length > 0) {
+        if (parsed.detectedStudentName && !state.profile.name) {
+          updateProfileFields({ name: parsed.detectedStudentName });
+        }
+        if (parsed.detectedGroupHint) {
+          updateProfileFields({ labGroup: parsed.detectedGroupHint });
+        }
+        applyPortalImport(snapshot);
+        setPaste("");
+        setNote(
+          `Imported ${snapshot.length} course totals directly from Amrita Student Portal${
+            parsed.detectedGroupHint ? ` (Group ${parsed.detectedGroupHint} detected)` : ""
+          }!`
+        );
+        onDone();
+        return;
+      }
+    }
+
+    setNote(
+      parsed.errors[0] ??
+        "Nothing matched. Paste either AMR1 ... from the bookmarklet or Ctrl+A text from students.amrita.edu."
+    );
   }
 
   function handleSave() {
@@ -121,10 +166,11 @@ export function QuickHistory({
           Import directly from your logged-in students.amrita.edu tab
         </summary>
         <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-          1. Copy the bookmarklet code below and save it as a browser bookmark&apos;s URL. · 2. Open{" "}
-          <strong>Class Attendance</strong> in the portal, pick a month, and click the bookmark. · 3.
-          Paste the generated <code className="font-mono">AMR1 ...</code> text below. Reads only
-          green/red class boxes locally; your password never touches this app.
+          <strong>Fastest way:</strong> Open{" "}
+          <strong>Class Attendance</strong> on <code className="font-mono">students.amrita.edu</code>, press{" "}
+          <kbd className="rounded border px-1">Ctrl+A</kbd> then{" "}
+          <kbd className="rounded border px-1">Ctrl+C</kbd>, and paste the whole page below — OR use
+          the bookmarklet/extension for day-by-day <code className="font-mono">AMR1</code> marks.
         </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <button
@@ -151,10 +197,10 @@ export function QuickHistory({
           </a>
         </div>
         <textarea
-          rows={2}
+          rows={3}
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
-          placeholder="AMR1 2026-12-04#1=A 2026-12-04#5=P ..."
+          placeholder="Paste Ctrl+A from students.amrita.edu OR AMR1 2026-12-04#1=A ..."
           className="mt-2 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-2 font-mono text-[11px] text-[var(--text-primary)]"
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -163,7 +209,7 @@ export function QuickHistory({
             onClick={importPortal}
             className="min-h-[42px] rounded-xl bg-[#a4123f] px-4 font-bold text-white"
           >
-            Fill grid
+            Import &amp; Fill
           </button>
           <p role="status" className="text-[11px] font-medium text-sky-600 dark:text-sky-300">
             {note}

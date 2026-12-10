@@ -238,4 +238,173 @@ describe("Section 5A: Lagging Faculty & Portal Reconciliation", () => {
     expect(lab?.attended).toBe(9);
     expect(lab?.conducted).toBe(12);
   });
+
+  it("parses full Ctrl+A copy-paste from Amrita Student Portal (Beta) including Gr1 duplicates", () => {
+    const portalDump = `Student Portal (Beta)
+PRIYANRAJ J
+Sl No
+Class Name
+Course
+Faculty
+Total
+Present
+Duty Leave
+Absent
+Percentage
+Medical
+1
+B.Tech..2025.R.CCE.1.23CCE286
+23CCE286Algorithms Lab
+ASHWINI K
+9
+6
+0
+3
+66.67
+0
+2
+B.Tech..2025.R.CCE.1.22ADM211
+22ADM211Leadership Lessons from Ramayana
+SESHADRI R
+3
+1
+0
+2
+33.33
+0
+3
+B.Tech..2025.R.CCE.1.23CCE285 Gr1
+23CCE285Machine Learning Laboratory
+Veluchamy S
+12
+9
+0
+3
+75
+0
+4
+B.Tech..2025.R.CCE.1.23CCE214
+23CCE214Communication Theory
+Sita Devi Bharatula
+14
+9
+0
+5
+64.29
+0
+5
+B.Tech..2025.R.CCE.1.23LSE211
+23LSE211Life Skills for Engineers II
+Gayathri B
+9
+7
+0
+2
+77.78
+0
+6
+B.Tech..2025.R.CCE.1.23CCE212
+23CCE212Database Management Systems
+K.Venkatesan
+4
+4
+0
+0
+100
+0
+7
+B.Tech..2025.R.CCE.1.23CCE213
+23CCE213Computer Systems and Architecture
+Gayathri M
+10
+5
+0
+5
+50
+0
+8
+B.Tech..2025.R.CCE.1.23CCE285
+23CCE285Machine Learning Laboratory
+Veluchamy S
+0
+0
+0
+0
+0
+0
+9
+B.Tech..2025.R.CCE.1.23CCE286 Gr1
+23CCE286Algorithms Lab
+ASHWINI K
+0
+0
+0
+0
+0
+0
+10
+B.Tech..2025.R.CCE.1.23CCE284
+23CCE284Database Management Systems Laboratory
+K.Venkatesan
+9
+6
+0
+3
+66.67
+0
+11
+B.Tech..2025.R.CCE.1.23CCE215
+23CCE215Machine Learning
+Veluchamy S
+8
+4
+0
+4
+50
+0
+12
+B.Tech..2025.R.CCE.1.23LAW300
+23LAW300Indian Constitution
+S Ambadi Narayanan
+2
+2
+0
+0
+100
+0
+13
+B.Tech..2025.R.CCE.1.23CCE211
+23CCE211Design and Analysis of Algorithms
+ASHWINI K
+10
+7
+0
+3
+70
+0
+14
+B.Tech..2025.R.CCE.1.23CCE284 Gr1
+23CCE284Database Management Systems Laboratory
+K.Venkatesan
+0
+0
+0
+0
+0
+0`;
+
+    const parsed = parsePortalPaste(portalDump);
+    expect(parsed.errors).toHaveLength(0);
+    expect(parsed.detectedFormat).toBe("amrita_portal");
+    expect(parsed.detectedStudentName).toBe("PRIYANRAJ J");
+    expect(parsed.detectedGroupHint).toBe("A");
+    expect(parsed.rows).toHaveLength(14);
+    expect(parsed.duplicateCourseCodes).toEqual(["23CCE286", "23CCE285", "23CCE284"]);
+
+    const merged = mergeDuplicatePortalRows(parsed.rows, parsed.duplicateCourseCodes);
+    expect(merged).toHaveLength(11);
+    expect(merged.find((r) => r.courseCode === "23CCE285")).toMatchObject({ attended: 9, conducted: 12 });
+    expect(merged.find((r) => r.courseCode === "23CCE214")).toMatchObject({ attended: 9, conducted: 14 });
+    expect(merged.find((r) => r.courseCode === "23CCE211")).toMatchObject({ attended: 7, conducted: 10 });
+  });
 });

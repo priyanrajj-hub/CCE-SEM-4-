@@ -36,6 +36,7 @@ export function AttendanceTab() {
     applyPortalImport,
     dismissDispute,
     saveMultipleRecords,
+    updateProfileFields,
   } = useAppStore();
 
   // What-If Simulator State
@@ -103,7 +104,9 @@ export function AttendanceTab() {
 
   function handleConfirmImport() {
     if (!parsedImport || parsedImport.errors.length > 0) return;
-    const merged = mergeDuplicatePortalRows(parsedImport.rows, confirmMergeCodes);
+    const effectiveMerge =
+      confirmMergeCodes.length > 0 ? confirmMergeCodes : parsedImport.duplicateCourseCodes;
+    const merged = mergeDuplicatePortalRows(parsedImport.rows, effectiveMerge);
     const snapshotRows: PortalSnapshotRow[] = merged
       .filter((r) => r.courseCode !== null)
       .map((r) => ({
@@ -113,6 +116,12 @@ export function AttendanceTab() {
         asOfDate: importAsOfDate,
         asOfPeriod: 7,
       }));
+    if (parsedImport.detectedStudentName && !state.profile.name) {
+      updateProfileFields({ name: parsedImport.detectedStudentName });
+    }
+    if (parsedImport.detectedGroupHint) {
+      updateProfileFields({ labGroup: parsedImport.detectedGroupHint });
+    }
     applyPortalImport(snapshotRows);
     setShowImport(false);
     setPasteRaw("");

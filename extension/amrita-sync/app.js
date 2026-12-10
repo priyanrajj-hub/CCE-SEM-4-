@@ -40,7 +40,9 @@ async function refresh() {
       if (details) details.open = true;
       setTimeout(() => {
         const fillBtn = details
-          ? [...details.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Fill grid")
+          ? [...details.querySelectorAll("button")].find(
+              (b) => b.textContent?.trim() === "Import & Fill" || b.textContent?.trim() === "Fill grid"
+            )
           : null;
         fillBtn?.click();
       }, 200);
