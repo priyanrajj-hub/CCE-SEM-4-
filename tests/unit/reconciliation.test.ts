@@ -407,4 +407,32 @@ K.Venkatesan
     expect(merged.find((r) => r.courseCode === "23CCE214")).toMatchObject({ attended: 9, conducted: 14 });
     expect(merged.find((r) => r.courseCode === "23CCE211")).toMatchObject({ attended: 7, conducted: 10 });
   });
+
+  it("parses Chrome Ctrl+A wrapped-tab HTML table copy-paste from Amrita Student Portal (screenshot format)", () => {
+    const chromePaste = `Student Portal (Beta)
+PRIYANRAJ J
+Sl No\tClass Name\tCourse\tFaculty\tTotal\tPresent\tDuty Leave\tAbsent\tPercentage\tMedical
+1\tB.Tech..2025.R.CCE.1.23CCE286\t23CCE286
+Algorithms Lab\tASHWINI K
+9\t6\t0\t3\t66.67\t0
+3\tB.Tech..2025.R.CCE.1.23CCE285 Gr1\t23CCE285
+Machine Learning Laboratory\tVeluchamy S
+12\t9\t0\t3\t75\t0
+5\tB.Tech..2025.R.CCE.1.23LSE211\t23LSE211
+Life Skills for Engineers II\tGayathri BSaptarshi ChatterjeeKAMALPRASAD E V
+9\t7\t0\t2\t77.78\t0
+14\tB.Tech..2025.R.CCE.1.23CCE284 Gr1\t23CCE284
+Database Management Systems Laboratory\tK.Venkatesan
+0\t0\t0\t0\t0\t0
+2026 © E-Governance`;
+
+    const parsed = parsePortalPaste(chromePaste);
+    expect(parsed.errors).toHaveLength(0);
+    expect(parsed.detectedGroupHint).toBe("A");
+    expect(parsed.rows).toHaveLength(4);
+    expect(parsed.rows[0]).toMatchObject({ courseCode: "23CCE286", attended: 6, conducted: 9 });
+    expect(parsed.rows[1]).toMatchObject({ courseCode: "23CCE285", attended: 9, conducted: 12 });
+    expect(parsed.rows[2]).toMatchObject({ courseCode: "23LSE211", attended: 7, conducted: 9 });
+    expect(parsed.rows[3]).toMatchObject({ courseCode: "23CCE284", attended: 0, conducted: 0 });
+  });
 });

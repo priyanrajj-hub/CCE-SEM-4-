@@ -92,7 +92,7 @@ export function QuickHistory({
   const setDay = (slots: HistorySlot[], m: Mark) =>
     update(Object.fromEntries(slots.map((s) => [slotKey(s), m])));
 
-  function importPortal() {
+  async function importPortal() {
     if (paste.trim().startsWith("AMR1")) {
       const r = marksFromPortal(paste, allSlots);
       if (r.matched === 0) {
@@ -105,11 +105,43 @@ export function QuickHistory({
       return;
     }
 
-    // Fallback: user pasted full Student Portal (Beta) Ctrl+A text or table rows!
+    // 1) Local deterministic parse (handles full Chrome Ctrl+A wrapped-tab Amrita Portal dump)
     const parsed = parsePortalPaste(paste, upto);
-    if (parsed.rows.length > 0 && parsed.errors.length === 0) {
-      const merged = mergeDuplicatePortalRows(parsed.rows, parsed.duplicateCourseCodes);
-      const snapshot = merged
+    let rowsToApply =
+      parsed.rows.length > 0 && parsed.errors.length === 0
+        ? mergeDuplicatePortalRows(parsed.rows, parsed.duplicateCourseCodes)
+        : null;
+    let studentName = parsed.detectedStudentName;
+    let groupHint = parsed.detectedGroupHint;
+
+    // 2) Fallback to /api/parse-portal (deterministic + AI structured extraction) if needed
+    if (!rowsToApply) {
+      try {
+        setNote("Parsing portal table via API + AI...");
+        const res = await fetch("/api/parse-portal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rawText: paste, asOfDate: upto }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            rows?: typeof parsed.rows;
+            detectedStudentName?: string;
+            detectedGroupHint?: "A" | "B";
+          };
+          if (data.rows && data.rows.length > 0) {
+            rowsToApply = data.rows;
+            studentName = data.detectedStudentName;
+            groupHint = data.detectedGroupHint;
+          }
+        }
+      } catch {
+        // ignore network error and show error message below
+      }
+    }
+
+    if (rowsToApply && rowsToApply.length > 0) {
+      const snapshot = rowsToApply
         .filter((r) => r.courseCode !== null)
         .map((r) => ({
           courseCode: r.courseCode!,
@@ -119,17 +151,17 @@ export function QuickHistory({
           asOfPeriod: 7,
         }));
       if (snapshot.length > 0) {
-        if (parsed.detectedStudentName && !state.profile.name) {
-          updateProfileFields({ name: parsed.detectedStudentName });
+        if (studentName && !state.profile.name) {
+          updateProfileFields({ name: studentName });
         }
-        if (parsed.detectedGroupHint) {
-          updateProfileFields({ labGroup: parsed.detectedGroupHint });
+        if (groupHint) {
+          updateProfileFields({ labGroup: groupHint });
         }
         applyPortalImport(snapshot);
         setPaste("");
         setNote(
           `Imported ${snapshot.length} course totals directly from Amrita Student Portal${
-            parsed.detectedGroupHint ? ` (Group ${parsed.detectedGroupHint} detected)` : ""
+            groupHint ? ` (Group ${groupHint} detected)` : ""
           }!`
         );
         onDone();

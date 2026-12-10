@@ -846,42 +846,66 @@ export function parsePortalPaste(rawText: string, asOfDate?: string): ParsedPort
       }
     }
 
-    // Check if tab-separated 10-column rows exist first
-    let parsedTsv = false;
-    for (let idx = 0; idx < lines.length; idx++) {
-      const cells = lines[idx].split("\t").map((c) => c.trim());
-      if (
-        cells.length >= 9 &&
-        /^\d{1,2}$/.test(cells[0]) &&
-        COURSE_CODE_RE.test(`${cells[1]} ${cells[2]}`)
-      ) {
-        parsedTsv = true;
-        const codeMatch = `${cells[1]} ${cells[2]}`.match(COURSE_CODE_RE);
-        const code = codeMatch ? resolveCourseCode(codeMatch[1]) : null;
-        const conducted = Number(cells[4]);
-        const attended = Number(cells[5]);
-        const dutyLeave = Number(cells[6] || "0");
-        const medical = Number(cells[9] || "0");
+    // Universal Amrita Student Portal row extractor:
+    // Handles Chrome Ctrl+A (mixed tabs + <br> wrapped lines), 10-col TSV, AND 10-line vertical paste!
+    const cleanedBody = rawText
+      .replace(/\r?\n/g, "\n")
+      .replace(/^\d{4}\s*©.*$/gim, "")
+      .trim();
 
-        if (/23CCE285.*Gr1/i.test(cells[1]) && conducted > 0) detectedGroupHint = "A";
-        if (/23CCE285.*Gr2/i.test(cells[1]) && conducted > 0) detectedGroupHint = "B";
+    const rowMarkerRe = new RegExp(
+      `(?:^|\\n)\\s*(\\d{1,2})[\\t ]+(B\\.Tech\\.\\.[^\\n]*?${COURSE_CODE_RE.source}[^\\n]*)`,
+      "gi"
+    );
+    const markers = Array.from(cleanedBody.matchAll(rowMarkerRe));
 
-        if (Number.isInteger(attended) && Number.isInteger(conducted) && attended <= conducted) {
-          rows.push({
-            rawCourseLabel: cells[1] || cells[2],
-            courseCode: code,
-            attended,
-            conducted,
-            dutyLeave: Number.isFinite(dutyLeave) ? dutyLeave : 0,
-            medical: Number.isFinite(medical) ? medical : 0,
-            faculty: cells[3],
-          });
-        }
+    for (let mIdx = 0; mIdx < markers.length; mIdx++) {
+      const match = markers[mIdx];
+      const startPos = match.index ?? 0;
+      const endPos =
+        mIdx + 1 < markers.length
+          ? markers[mIdx + 1].index ?? cleanedBody.length
+          : cleanedBody.length;
+      const segment = cleanedBody.slice(startPos, endPos);
+
+      const slNo = match[1];
+      const classCell = match[2].trim();
+      const codeMatch = segment.match(COURSE_CODE_RE);
+      const resolved = codeMatch ? resolveCourseCode(codeMatch[1]) : null;
+
+      // Strip the SlNo + ClassName prefix and look for the 6 trailing numeric portal columns:
+      // Total, Present, Duty Leave, Absent, Percentage, Medical
+      const afterClass = segment.slice(match[0].length);
+      const sixNums = afterClass.match(
+        /(\d+)[\t ]+(\d+)[\t ]+(\d+)[\t ]+(\d+)[\t ]+(\d+(?:\.\d+)?)[\t ]+(\d+)/
+      );
+      if (!sixNums) continue;
+
+      const conducted = Number(sixNums[1]);
+      const attended = Number(sixNums[2]);
+      const dutyLeave = Number(sixNums[3]);
+      const medical = Number(sixNums[6]);
+
+      const classNameOnly = classCell.split("\t")[0].trim();
+      if (/23CCE285.*Gr1/i.test(classNameOnly) && conducted > 0) detectedGroupHint = "A";
+      if (/23CCE285.*Gr2/i.test(classNameOnly) && conducted > 0) detectedGroupHint = "B";
+
+      if (attended > conducted) {
+        errors.push(`Row ${slNo} (${classNameOnly}): Present (${attended}) exceeds Total (${conducted}).`);
+      } else {
+        rows.push({
+          rawCourseLabel: classNameOnly,
+          courseCode: resolved,
+          attended,
+          conducted,
+          dutyLeave,
+          medical,
+        });
       }
     }
 
-    // Multi-line Ctrl+A format: SlNo \n ClassName \n Course \n Faculty \n Total \n Present \n DutyLeave \n Absent \n Percentage \n Medical
-    if (!parsedTsv) {
+    // Fallback for multi-line where SlNo is alone on a line (SlNo \n B.Tech.. \n ...)
+    if (rows.length === 0) {
       for (let i = 0; i + 9 < lines.length; i++) {
         if (!/^\d{1,2}$/.test(lines[i])) continue;
         const className = lines[i + 1];
@@ -930,7 +954,7 @@ export function parsePortalPaste(rawText: string, asOfDate?: string): ParsedPort
             faculty,
           });
         }
-        i += 9; // jump past this 10-line block
+        i += 9;
       }
     }
 
