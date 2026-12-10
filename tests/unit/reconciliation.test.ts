@@ -242,7 +242,7 @@ describe("Section 5A: Lagging Faculty & Portal Reconciliation", () => {
 
   it("parses full Ctrl+A copy-paste from Amrita Student Portal (Beta) including Gr1 duplicates", () => {
     const portalDump = `Student Portal (Beta)
-PRIYANRAJ J
+STUDENT A
 Sl No
 Class Name
 Course
@@ -397,7 +397,7 @@ K.Venkatesan
     const parsed = parsePortalPaste(portalDump);
     expect(parsed.errors).toHaveLength(0);
     expect(parsed.detectedFormat).toBe("amrita_portal");
-    expect(parsed.detectedStudentName).toBe("PRIYANRAJ J");
+    expect(parsed.detectedStudentName).toBe("STUDENT A");
     expect(parsed.detectedGroupHint).toBe("A");
     expect(parsed.rows).toHaveLength(14);
     expect(parsed.duplicateCourseCodes).toEqual(["23CCE286", "23CCE285", "23CCE284"]);
@@ -411,7 +411,7 @@ K.Venkatesan
 
   it("parses Chrome Ctrl+A wrapped-tab HTML table copy-paste from Amrita Student Portal (screenshot format)", () => {
     const chromePaste = `Student Portal (Beta)
-PRIYANRAJ J
+STUDENT A
 Sl No\tClass Name\tCourse\tFaculty\tTotal\tPresent\tDuty Leave\tAbsent\tPercentage\tMedical
 1\tB.Tech..2025.R.CCE.1.23CCE286\t23CCE286
 Algorithms Lab\tASHWINI K

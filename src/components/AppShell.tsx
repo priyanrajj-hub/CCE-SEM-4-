@@ -21,6 +21,7 @@ import { OnboardingWizard } from "@/components/OnboardingWizard";
 import { ProfileTab } from "@/components/ProfileTab";
 import { TodayTab } from "@/components/TodayTab";
 import { DEPARTMENT_METADATA, DISCLAIMER_TEXT } from "@/lib/seed/cce-sem4";
+import { maskEmail } from "@/lib/security";
 import { useAppStore } from "@/lib/store/app-store";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -108,7 +109,7 @@ export function AppShell() {
                 <Cloud className="h-3 w-3 text-sky-500" />
                 <span>
                   {state.profile.collegeEmail
-                    ? state.profile.collegeEmail.split("@")[0]
+                    ? maskEmail(state.profile.collegeEmail).split("@")[0]
                     : cloudEnabled
                     ? "Connect Email"
                     : "Local Mode"}

@@ -340,7 +340,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Priyanraj J"
+                placeholder="e.g. Student Name"
                 className="mt-1 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </label>
@@ -350,7 +350,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                 type="text"
                 value={rollNo}
                 onChange={(e) => setRollNo(e.target.value)}
-                placeholder="e.g. CH.EN.U4CCE25020"
+                placeholder="e.g. CH.EN.U4CCE25XXX"
                 className="mt-1 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
               />
             </label>

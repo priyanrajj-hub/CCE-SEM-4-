@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import {
   isAllowedSameOrigin,
   isValidAmr1Payload,
+  maskEmail,
+  maskName,
+  maskRollNo,
   sanitizeUserText,
 } from "@/lib/security";
 
@@ -60,5 +63,32 @@ describe("Cybersecurity Controls & Data Protection", () => {
     expect(nextCfg).toContain("X-Content-Type-Options");
     expect(nextCfg).toContain("Referrer-Policy");
     expect(nextCfg).toContain("poweredByHeader: false");
+  });
+
+  it("masks personal name, roll number, and college email for privacy", () => {
+    expect(maskName("Arjun Kumar")).toBe("A•••• K••••");
+    expect(maskName("Sita R")).toBe("S••• R");
+    expect(maskName("")).toBe("CCE Student");
+
+    expect(maskRollNo("CH.EN.U4CCE25099")).toBe("CH.EN.••••••••99");
+    expect(maskRollNo("")).toBe("Hidden");
+
+    expect(maskEmail("ch.en.u4cce25099@ch.students.amrita.edu")).toBe(
+      "ch••••99@ch.students.amrita.edu"
+    );
+    expect(maskEmail("invalid")).toBe("Verified");
+  });
+
+  it("masks classmate display names at the Supabase RPC layer and never leaks PII", () => {
+    const schemaSql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "001_initial_schema.sql"),
+      "utf8"
+    );
+    const rpcSection = schemaSql.slice(
+      schemaSql.indexOf("CREATE OR REPLACE FUNCTION public.get_connected_classmates()")
+    );
+    expect(rpcSection).toContain("left(btrim(p.name), 1) || repeat('*'");
+    expect(rpcSection).not.toContain("p.roll_no");
+    expect(rpcSection).not.toContain("p.email");
   });
 });

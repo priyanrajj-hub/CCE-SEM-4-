@@ -259,7 +259,7 @@ CREATE POLICY "audit_select_own_or_override" ON public.audit_log
 CREATE POLICY "audit_insert_own" ON public.audit_log
   FOR INSERT WITH CHECK (auth.uid() = actor_id);
 
--- Safe RPC for classmate group sharing ONLY (never exposes attendance or roll_no)
+-- Safe RPC for classmate group sharing ONLY (masks name at DB layer; never exposes attendance, email, or roll_no)
 CREATE OR REPLACE FUNCTION public.get_connected_classmates()
 RETURNS TABLE (
   connection_id UUID,
@@ -274,7 +274,10 @@ AS $$
   SELECT
     c.id AS connection_id,
     p.id AS peer_id,
-    p.name AS display_name,
+    CASE
+      WHEN p.name IS NULL OR btrim(p.name) = '' THEN 'Classmate'
+      ELSE left(btrim(p.name), 1) || repeat('*', GREATEST(length(btrim(p.name)) - 1, 2))
+    END AS display_name,
     p.lab_group
   FROM public.connections c
   JOIN public.profiles p

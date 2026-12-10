@@ -3,6 +3,8 @@
 import { useState } from "react";
 import {
   Download,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
   Moon,
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import { verifyCollegeEmailFormat } from "@/lib/auth/email-check";
 import { toIstDateString } from "@/lib/seed/cce-sem4";
+import { maskEmail, maskName, maskRollNo } from "@/lib/security";
 import { useAppStore } from "@/lib/store/app-store";
 import { createBrowserSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
@@ -43,6 +46,7 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
   const [peerEmail, setPeerEmail] = useState("");
   const [peerGroup, setPeerGroup] = useState<LabGroup>("A");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [revealPii, setRevealPii] = useState(false);
 
   const supabaseEnabled = isSupabaseConfigured();
   const todayIso = toIstDateString();
@@ -113,13 +117,34 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-[var(--text-primary)]">
-              {state.profile.name || "CCE Sem IV Student"}
+              {state.profile.name
+                ? revealPii
+                  ? state.profile.name
+                  : maskName(state.profile.name)
+                : "CCE Sem IV Student"}
             </h2>
             <p className="font-mono text-xs text-[var(--text-secondary)]">
-              {state.profile.rollNo || "Local Privacy Profile"} · Lab Group {activeGroup}
+              {state.profile.rollNo
+                ? revealPii
+                  ? state.profile.rollNo
+                  : maskRollNo(state.profile.rollNo)
+                : "Local Privacy Profile"}{" "}
+              · Lab Group {activeGroup}
+              {state.profile.collegeEmail && (
+                <> · {revealPii ? state.profile.collegeEmail : maskEmail(state.profile.collegeEmail)}</>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRevealPii((v) => !v)}
+              aria-label={revealPii ? "Hide personal details" : "Reveal personal details"}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold text-[var(--text-primary)]"
+            >
+              {revealPii ? <EyeOff className="h-4 w-4 text-amber-500" /> : <Eye className="h-4 w-4 text-sky-500" />}
+              <span>{revealPii ? "Mask" : "Reveal"}</span>
+            </button>
             <button
               type="button"
               onClick={toggleTheme}
@@ -250,6 +275,14 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
           </button>
         </form>
 
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+          <span className="font-bold text-emerald-700 dark:text-emerald-300">Classmate View Preview: </span>
+          <span className="font-mono font-semibold text-[var(--text-primary)]">
+            {maskName(state.profile.name || "CCE Student")} · Group {activeGroup}
+          </span>{" "}
+          (Roll No, Email &amp; Attendance hidden)
+        </div>
+
         <div className="space-y-2">
           {state.connections.map((c) => {
             const peerFree =
@@ -263,7 +296,7 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
               >
                 <div>
                   <div className="font-bold text-[var(--text-primary)]">
-                    {c.peerName}{" "}
+                    {maskName(c.peerName)}{" "}
                     <span className="font-mono text-[11px] text-sky-600 dark:text-sky-400">
                       (Group {c.labGroup})
                     </span>
