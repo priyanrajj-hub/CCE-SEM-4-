@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AttendanceTab } from "@/components/AttendanceTab";
 import { CalendarTab } from "@/components/CalendarTab";
+import { CampusPhoto } from "@/components/CampusPhoto";
 import { ChatTab } from "@/components/ChatTab";
 import { DisclaimerModal } from "@/components/DisclaimerModal";
 import { OnboardingWizard } from "@/components/OnboardingWizard";
@@ -27,6 +28,7 @@ import { DEPARTMENT_METADATA, DISCLAIMER_TEXT } from "@/lib/seed/cce-sem4";
 import { maskEmail } from "@/lib/security";
 import { useAppStore } from "@/lib/store/app-store";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { AMRITA_MEDIA } from "@/lib/ui/amrita-media";
 
 type TabKey = "today" | "attendance" | "calendar" | "chat" | "profile";
 
@@ -86,10 +88,11 @@ export function AppShell() {
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/85 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-[#a4123f]/40 bg-[#a4123f] shadow-md">
-              <img
-                src="/images/cce-3d-chip.jpg"
-                alt="Amrita CCE 3D core"
+            <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-[#a4123f]/30 bg-white shadow-sm">
+              <CampusPhoto
+                src={AMRITA_MEDIA.campusCourtyard.src}
+                fallback={AMRITA_MEDIA.campusCourtyard.fallback}
+                alt="Amrita Chennai Campus"
                 className="h-full w-full object-cover"
               />
               <Cpu className="sr-only" />

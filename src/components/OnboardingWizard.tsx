@@ -15,10 +15,12 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
+import { CampusPhoto } from "@/components/CampusPhoto";
 import { QuickHistory } from "@/components/QuickHistory";
 import { VideoGuideModal } from "@/components/VideoGuideModal";
 import { CircuitOrb3D } from "@/components/ui3d/CircuitOrb3D";
 import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
+import { AMRITA_MEDIA } from "@/lib/ui/amrita-media";
 import { celebrate } from "@/lib/ui/celebrate";
 import {
   inferEffectiveAsOfFromPortalCounts,
@@ -209,43 +211,34 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-6">
       <VideoGuideModal open={videoOpen} onClose={() => setVideoOpen(false)} />
-      <Tilt3DCard intensity={3} className="overflow-hidden rounded-3xl shadow-lg">
-        <div className="relative overflow-hidden rounded-3xl border border-[#a4123f]/25 bg-[#6b0b28] p-5 text-white sm:p-6">
-          <img
-            src="/images/amrita-chennai-campus.jpg"
-            alt="Amrita Vishwa Vidyapeetham Chennai Campus"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#640924]/95 via-[#880e34]/85 to-[#2b0918]/85"
-          />
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="max-w-lg">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-black/25 px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-200">
-                <span>Amrita School of Engineering · Chennai</span>
+      {/* Editorial Real-Photo Split Hero */}
+      <div className="card-3d overflow-hidden rounded-3xl">
+        <div className="grid items-stretch md:grid-cols-12">
+          <div className="flex flex-col justify-between p-5 sm:p-7 md:col-span-7">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#a4123f]/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#a4123f] dark:bg-[#a4123f]/25 dark:text-rose-300">
+                <span>Amrita Vishwa Vidyapeetham · Chennai</span>
               </div>
-              <h1 className="mt-2 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+              <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
                 II Year B.Tech CCE (Sem IV) Setup
               </h1>
-              <p className="mt-1 text-xs text-rose-100/90">
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
                 Step {step} of 2 ·{" "}
                 {step === 1
-                  ? "Pick your lab batch & enter your student details"
-                  : "Paste your attendance straight from students.amrita.edu"}
+                  ? "Pick your SINE Lab batch, enter student details, then sync your entire portal attendance in one Ctrl+A paste."
+                  : "Open students.amrita.edu, press Ctrl+A then Ctrl+C, and paste below to auto-fill all courses."}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <CircuitOrb3D size={64} className="hidden md:block" />
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setVideoOpen(true)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/30 bg-black/25 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-black/40"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:border-[#a4123f]/50"
               >
-                <PlayCircle className="h-4 w-4 text-amber-300" />
+                <PlayCircle className="h-4 w-4 text-[#a4123f]" />
                 <span>How-To Video</span>
               </button>
               <button
@@ -255,15 +248,31 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                   loadSampleStarterData(labGroup);
                   onDone?.();
                 }}
-                className="btn-3d inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/25 bg-[#a4123f] px-3.5 py-2 text-xs font-bold text-white"
+                className="btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#a4123f] px-4 py-2 text-xs font-bold text-white"
               >
                 <Sparkles className="h-4 w-4 text-amber-300" />
                 <span>Load Sample Sem IV Data</span>
               </button>
             </div>
           </div>
+
+          <div className="relative min-h-[210px] overflow-hidden bg-slate-100 dark:bg-slate-900 md:col-span-5">
+            <CampusPhoto
+              src={AMRITA_MEDIA.campusCourtyard.src}
+              fallback={AMRITA_MEDIA.campusCourtyard.fallback}
+              alt={AMRITA_MEDIA.campusCourtyard.alt}
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 text-white">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Vengal · Chennai Campus
+              </div>
+              <div className="text-xs font-semibold">ECE &amp; Computer Communication Engg.</div>
+            </div>
+            <CircuitOrb3D size={56} className="sr-only" />
+          </div>
         </div>
-      </Tilt3DCard>
+      </div>
 
       {step === 1 ? (
         <div className="card-3d space-y-5 rounded-3xl p-5 sm:p-6">
@@ -418,7 +427,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
           <button
             type="button"
             onClick={() => setStep(2)}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#a4123f] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#7d0d2f]"
+            className="btn-3d inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#a4123f] px-4 py-3 text-sm font-bold text-white"
           >
             <span>Continue to Portal Counts</span>
             <ChevronRight className="h-4 w-4" />
@@ -734,6 +743,79 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
           </div>
         </div>
       )}
+
+      {/* All Sem IV Features Showcase Gallery with Real Amrita Chennai Photos */}
+      <section className="space-y-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
+            Inside Your CCE Sem IV Workspace
+          </h2>
+          <span className="font-mono text-[11px] font-semibold text-[#a4123f] dark:text-sky-400">
+            Official Chennai Campus &amp; Lab Edition
+          </span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
+            <div className="relative h-36 overflow-hidden bg-slate-200">
+              <CampusPhoto
+                src={AMRITA_MEDIA.aiStudentsLab.src}
+                fallback={AMRITA_MEDIA.aiStudentsLab.fallback}
+                alt={AMRITA_MEDIA.aiStudentsLab.alt}
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-2 left-2 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                1 · Ctrl+A Portal Sync
+              </span>
+            </div>
+            <div className="p-3.5 text-xs">
+              <div className="font-bold text-[var(--text-primary)]">Zero-Password Import + 80% Shield</div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                Copy your Amrita attendance page once to track Confirmed, Expected &amp; Worst Case skips.
+              </p>
+            </div>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
+            <div className="relative h-36 overflow-hidden bg-slate-200">
+              <CampusPhoto
+                src={AMRITA_MEDIA.sineLab.src}
+                fallback={AMRITA_MEDIA.sineLab.fallback}
+                alt={AMRITA_MEDIA.sineLab.alt}
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-2 left-2 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                2 · Live Timetable &amp; What-If
+              </span>
+            </div>
+            <div className="p-3.5 text-xs">
+              <div className="font-bold text-[var(--text-primary)]">Today IST + Friday Skip Preview</div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                Shows AB-005 rooms, SINE/ASTRA/CNET labs, tomorrow auto-switch &amp; risk before-after math.
+              </p>
+            </div>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
+            <div className="relative h-36 overflow-hidden bg-slate-200">
+              <CampusPhoto
+                src={AMRITA_MEDIA.campusWalkway.src}
+                fallback={AMRITA_MEDIA.campusWalkway.fallback}
+                alt={AMRITA_MEDIA.campusWalkway.alt}
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-2 left-2 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                3 · RAG Chat &amp; Peer Privacy
+              </span>
+            </div>
+            <div className="p-3.5 text-xs">
+              <div className="font-bold text-[var(--text-primary)]">90-Day Calendar, Cited AI &amp; Log Out</div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                Official PDF citations, masked classmate free-slot matching, CSV/.ics export &amp; clean Log Out.
+              </p>
+            </div>
+          </Tilt3DCard>
+        </div>
+      </section>
     </div>
   );
 }

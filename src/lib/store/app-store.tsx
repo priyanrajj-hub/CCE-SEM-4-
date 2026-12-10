@@ -52,6 +52,7 @@ export interface PersistedAppState {
   connections: ClassmateConnection[];
   auditLog: AuditEntry[];
   theme: "light" | "dark";
+  themeVersion?: number;
   alertsEnabled: boolean;
 }
 
@@ -96,6 +97,7 @@ function createDefaultState(): PersistedAppState {
     ],
     auditLog: [],
     theme: "light",
+    themeVersion: 2,
     alertsEnabled: false,
   };
 }
@@ -162,9 +164,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
+        const upgradeTheme = (parsed.themeVersion ?? 1) < 2;
         setState((prev) => ({
           ...prev,
           ...parsed,
+          theme: upgradeTheme ? "light" : (parsed.theme ?? prev.theme),
+          themeVersion: 2,
           profile: { ...prev.profile, ...(parsed.profile ?? {}) },
         }));
       }

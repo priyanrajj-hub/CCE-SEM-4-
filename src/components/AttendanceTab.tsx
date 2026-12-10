@@ -14,10 +14,12 @@ import {
   ShieldAlert,
   Upload,
 } from "lucide-react";
+import { CampusPhoto } from "@/components/CampusPhoto";
 import { QuickHistory } from "@/components/QuickHistory";
 import { RiskBadge } from "@/components/RiskBadge";
 import { AttendanceRing3D } from "@/components/ui3d/AttendanceRing3D";
 import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
+import { AMRITA_MEDIA } from "@/lib/ui/amrita-media";
 import { celebrate } from "@/lib/ui/celebrate";
 import {
   inferEffectiveAsOfFromPortalCounts,
@@ -169,17 +171,25 @@ export function AttendanceTab() {
     <div className="space-y-4">
       {/* Header Toolbar */}
       <div className="card-3d flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-        <div>
-          <h2 className="text-base font-bold text-[var(--text-primary)]">
-            Course-Wise Attendance (80% Target · 75% R.12 Floor)
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Last synced:{" "}
-            <span className="font-mono">
-              {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString("en-IN") : "Not synced yet"}
-            </span>{" "}
-            · Warnings &amp; skips use <strong>Worst Case</strong>
-          </p>
+        <div className="flex items-center gap-3">
+          <CampusPhoto
+            src={AMRITA_MEDIA.sineLab.src}
+            fallback={AMRITA_MEDIA.sineLab.fallback}
+            alt={AMRITA_MEDIA.sineLab.alt}
+            className="hidden h-12 w-16 rounded-xl border border-[var(--border-subtle)] object-cover sm:block"
+          />
+          <div>
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Course-Wise Attendance (80% Target · 75% R.12 Floor)
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Last synced:{" "}
+              <span className="font-mono">
+                {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString("en-IN") : "Not synced yet"}
+              </span>{" "}
+              · Warnings &amp; skips use <strong>Worst Case</strong>
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

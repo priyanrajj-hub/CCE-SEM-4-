@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { Calendar as CalendarIcon, Download, FileEdit, History, ShieldCheck, Table2 } from "lucide-react";
+import { CampusPhoto } from "@/components/CampusPhoto";
 import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
+import { AMRITA_MEDIA } from "@/lib/ui/amrita-media";
 import { CALENDAR_DAYS, COURSES, COURSE_MAP, PERIODS, TIMETABLE_SLOTS, toIstDateString } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
 import {
@@ -68,10 +70,11 @@ export function CalendarTab() {
         <div className="card-3d relative overflow-hidden rounded-3xl p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <img
-                src="/images/amrita-chennai-campus.jpg"
-                alt="Amrita Chennai Calendar"
-                className="hidden h-12 w-20 rounded-xl border border-white/15 object-cover shadow-sm sm:block"
+              <CampusPhoto
+                src={AMRITA_MEDIA.campusWalkway.src}
+                fallback={AMRITA_MEDIA.campusWalkway.fallback}
+                alt={AMRITA_MEDIA.campusWalkway.alt}
+                className="hidden h-14 w-24 rounded-xl border border-[var(--border-subtle)] object-cover shadow-sm sm:block"
               />
               <div>
                 <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">

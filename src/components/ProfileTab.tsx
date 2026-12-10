@@ -16,9 +16,11 @@ import {
   Users,
 } from "lucide-react";
 import { verifyCollegeEmailFormat } from "@/lib/auth/email-check";
+import { CampusPhoto } from "@/components/CampusPhoto";
 import { toIstDateString } from "@/lib/seed/cce-sem4";
 import { maskEmail, maskName, maskRollNo } from "@/lib/security";
 import { useAppStore } from "@/lib/store/app-store";
+import { AMRITA_MEDIA } from "@/lib/ui/amrita-media";
 import { createBrowserSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   generateAttendanceCsv,
@@ -118,10 +120,11 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
       <div className="card-3d space-y-4 rounded-3xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img
-              src="/images/cce-3d-chip.jpg"
-              alt="CCE profile badge"
-              className="h-11 w-11 rounded-2xl border border-[#a4123f]/30 object-cover shadow-md"
+            <CampusPhoto
+              src={AMRITA_MEDIA.embeddedHub.src}
+              fallback={AMRITA_MEDIA.embeddedHub.fallback}
+              alt="Amrita ECE/CCE Hub"
+              className="h-11 w-14 rounded-2xl border border-[#a4123f]/30 object-cover shadow-sm"
             />
             <div>
               <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
