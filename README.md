@@ -4,6 +4,12 @@ Unofficial mobile-first PWA for **II Year B.Tech Computer and Communication Engi
 
 > **Disclaimer:** Unofficial student tool, not affiliated with or approved by Amrita Vishwa Vidyapeetham. Figures depend on what you enter and may lag behind faculty updates. Projections and AI answers can be wrong. The official portal and your faculty have the final record. College rules require at least **75%** in every course (B.Tech Regulations 2023, R.12); **80%** is this app's safety target.
 
+## Walkthrough Video (With Narration & Captions)
+
+- **Watch Live in App:** [https://cce-sem4-attendance-ai.vercel.app](https://cce-sem4-attendance-ai.vercel.app) (click **Guide Video** in header)
+- **Download 1080p MP4 (Voice + Synced Captions):** [`public/videos/amrita-cce-sem4-walkthrough.mp4`](https://github.com/priyanrajj-hub/CCE-SEM-4-/raw/main/public/videos/amrita-cce-sem4-walkthrough.mp4)
+- **Captions File (`.vtt`):** [`public/videos/amrita-cce-sem4-walkthrough.vtt`](https://github.com/priyanrajj-hub/CCE-SEM-4-/raw/main/public/videos/amrita-cce-sem4-walkthrough.vtt)
+
 ---
 
 ## Key Features Implemented
