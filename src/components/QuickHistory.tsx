@@ -5,6 +5,7 @@ import { Check, Clock, Copy, ExternalLink, HelpCircle, X } from "lucide-react";
 import {
   classifyRisk,
   formatFloorPercent,
+  inferEffectiveAsOfFromPortalCounts,
   mergeDuplicatePortalRows,
   parsePortalPaste,
 } from "@/lib/attendance/engine";
@@ -141,15 +142,26 @@ export function QuickHistory({
     }
 
     if (rowsToApply && rowsToApply.length > 0) {
+      const targetGroup = groupHint ?? activeGroup;
       const snapshot = rowsToApply
         .filter((r) => r.courseCode !== null)
-        .map((r) => ({
-          courseCode: r.courseCode!,
-          attended: r.attended,
-          conducted: r.conducted,
-          asOfDate: upto,
-          asOfPeriod: 7,
-        }));
+        .map((r) => {
+          const eff = inferEffectiveAsOfFromPortalCounts(
+            r.courseCode!,
+            r.conducted,
+            targetGroup,
+            upto,
+            7,
+            state.overrides
+          );
+          return {
+            courseCode: r.courseCode!,
+            attended: r.attended,
+            conducted: r.conducted,
+            asOfDate: eff.asOfDate,
+            asOfPeriod: eff.asOfPeriod,
+          };
+        });
       if (snapshot.length > 0) {
         if (studentName && !state.profile.name) {
           updateProfileFields({ name: studentName });

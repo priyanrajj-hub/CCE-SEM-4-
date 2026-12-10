@@ -1064,3 +1064,39 @@ export function mergeDuplicatePortalRows(
 
   return [...passthrough, ...Array.from(merged.values())];
 }
+
+/**
+ * Given a portal course total `conducted` imported on `maxDate`, infer which scheduled
+ * date & period the portal has actually updated through so lagging courses (e.g. 4/4
+ * when 10 classes ran) accurately leave newer classes as pending for student marking.
+ */
+export function inferEffectiveAsOfFromPortalCounts(
+  courseCode: string,
+  conducted: number,
+  group: LabGroup,
+  maxDate: string,
+  maxPeriod = 7,
+  overrides: ClassOverride[] = []
+): { asOfDate: string; asOfPeriod: number } {
+  if (conducted <= 0) {
+    return { asOfDate: "2026-11-17", asOfPeriod: 0 };
+  }
+  const scheduled = countScheduledHoursInRange(
+    courseCode,
+    group,
+    "2026-11-17",
+    0,
+    maxDate,
+    maxPeriod,
+    overrides
+  );
+  if (scheduled.length === 0) {
+    return { asOfDate: maxDate, asOfPeriod: maxPeriod };
+  }
+  if (conducted >= scheduled.length) {
+    const last = scheduled[scheduled.length - 1];
+    return { asOfDate: last.date, asOfPeriod: last.periodNo };
+  }
+  const nth = scheduled[conducted - 1];
+  return { asOfDate: nth.date, asOfPeriod: nth.periodNo };
+}

@@ -15,7 +15,11 @@ import {
   Upload,
 } from "lucide-react";
 import { QuickHistory } from "@/components/QuickHistory";
-import { mergeDuplicatePortalRows, parsePortalPaste } from "@/lib/attendance/engine";
+import {
+  inferEffectiveAsOfFromPortalCounts,
+  mergeDuplicatePortalRows,
+  parsePortalPaste,
+} from "@/lib/attendance/engine";
 import { verifyCollegeEmailFormat } from "@/lib/auth/email-check";
 import {
   COURSES,
@@ -173,12 +177,20 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
         );
         return;
       }
+      const eff = inferEffectiveAsOfFromPortalCounts(
+        c.code,
+        conducted,
+        labGroup,
+        asOfDate,
+        asOfPeriod,
+        state.overrides
+      );
       baselines.push({
         courseCode: c.code,
         attended,
         conducted,
-        asOfDate,
-        asOfPeriod,
+        asOfDate: eff.asOfDate,
+        asOfPeriod: eff.asOfPeriod,
         syncedAt: nowIso,
       });
     }

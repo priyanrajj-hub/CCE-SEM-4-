@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateCourseAttendance,
+  inferEffectiveAsOfFromPortalCounts,
   mergeDuplicatePortalRows,
   parsePortalPaste,
   reconcilePortalSnapshot,
@@ -434,5 +435,46 @@ Database Management Systems Laboratory\tK.Venkatesan
     expect(parsed.rows[1]).toMatchObject({ courseCode: "23CCE285", attended: 9, conducted: 12 });
     expect(parsed.rows[2]).toMatchObject({ courseCode: "23LSE211", attended: 7, conducted: 9 });
     expect(parsed.rows[3]).toMatchObject({ courseCode: "23CCE284", attended: 0, conducted: 0 });
+  });
+
+  it("infers per-course asOfDate so lagging portal courses keep today's classes pending for user marks", () => {
+    // Up to 2026-12-10 (CD17): 23CCE211 had 10 classes (today P1 is #10),
+    // 23LSE211 had 12 classes (portal 9 means only up to Thu 2026-12-03 P7!),
+    // 23CCE212 had 10 classes (portal 4 means only up to Tue 2026-11-24 P2!).
+    expect(inferEffectiveAsOfFromPortalCounts("23CCE211", 10, "A", "2026-12-10", 7)).toEqual({
+      asOfDate: "2026-12-10",
+      asOfPeriod: 1,
+    });
+    const lseAsOf = inferEffectiveAsOfFromPortalCounts("23LSE211", 9, "A", "2026-12-10", 7);
+    expect(lseAsOf).toEqual({ asOfDate: "2026-12-03", asOfPeriod: 7 });
+
+    const dbmsAsOf = inferEffectiveAsOfFromPortalCounts("23CCE212", 4, "A", "2026-12-10", 7);
+    expect(dbmsAsOf).toEqual({ asOfDate: "2026-11-26", asOfPeriod: 4 });
+
+    // Tapping Present on today's 23LSE211 P5-P7 updates Expected to 10/12 (83.3%)!
+    const evalLse = evaluateCourseAttendance({
+      courseCode: "23LSE211",
+      group: "A",
+      baseline: {
+        courseCode: "23LSE211",
+        attended: 7,
+        conducted: 9,
+        asOfDate: lseAsOf.asOfDate,
+        asOfPeriod: lseAsOf.asOfPeriod,
+        syncedAt: "2026-12-10T18:00:00+05:30",
+      },
+      records: [
+        { date: "2026-12-10", periodNo: 5, courseCode: "23LSE211", status: "present", source: "student", updatedAt: "2026-12-10T18:10:00+05:30" },
+        { date: "2026-12-10", periodNo: 6, courseCode: "23LSE211", status: "present", source: "student", updatedAt: "2026-12-10T18:10:00+05:30" },
+        { date: "2026-12-10", periodNo: 7, courseCode: "23LSE211", status: "present", source: "student", updatedAt: "2026-12-10T18:10:00+05:30" },
+      ],
+      now: new Date("2026-12-10T18:15:00+05:30"),
+    });
+    expect(evalLse.confirmed.displayPercent).toBe("77.7%");
+    expect(evalLse.expected.attended).toBe(10);
+    expect(evalLse.expected.conducted).toBe(12);
+    expect(evalLse.expected.displayPercent).toBe("83.3%");
+    expect(evalLse.worstCase.attended).toBe(7);
+    expect(evalLse.worstCase.conducted).toBe(12);
   });
 });

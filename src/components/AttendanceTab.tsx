@@ -17,6 +17,7 @@ import {
 import { QuickHistory } from "@/components/QuickHistory";
 import { RiskBadge } from "@/components/RiskBadge";
 import {
+  inferEffectiveAsOfFromPortalCounts,
   mergeDuplicatePortalRows,
   parsePortalPaste,
   simulateAbsence,
@@ -107,15 +108,26 @@ export function AttendanceTab() {
     const effectiveMerge =
       confirmMergeCodes.length > 0 ? confirmMergeCodes : parsedImport.duplicateCourseCodes;
     const merged = mergeDuplicatePortalRows(parsedImport.rows, effectiveMerge);
+    const effectiveGroup = parsedImport.detectedGroupHint ?? activeGroup;
     const snapshotRows: PortalSnapshotRow[] = merged
       .filter((r) => r.courseCode !== null)
-      .map((r) => ({
-        courseCode: r.courseCode!,
-        attended: r.attended,
-        conducted: r.conducted,
-        asOfDate: importAsOfDate,
-        asOfPeriod: 7,
-      }));
+      .map((r) => {
+        const eff = inferEffectiveAsOfFromPortalCounts(
+          r.courseCode!,
+          r.conducted,
+          effectiveGroup,
+          importAsOfDate,
+          7,
+          state.overrides
+        );
+        return {
+          courseCode: r.courseCode!,
+          attended: r.attended,
+          conducted: r.conducted,
+          asOfDate: eff.asOfDate,
+          asOfPeriod: eff.asOfPeriod,
+        };
+      });
     if (parsedImport.detectedStudentName && !state.profile.name) {
       updateProfileFields({ name: parsedImport.detectedStudentName });
     }

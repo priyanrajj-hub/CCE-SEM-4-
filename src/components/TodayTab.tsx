@@ -335,18 +335,35 @@ export function TodayTab() {
 
       {/* End-of-day Maintenance Card when today's timing is over */}
       {liveStatus.dayCompleted && todaySchedule.classes.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 text-xs ${
+            todayUnmarkedClasses.length > 0
+              ? "border-amber-500/40 bg-amber-500/10"
+              : "border-emerald-500/35 bg-emerald-500/10"
+          }`}
+        >
           <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            {todayUnmarkedClasses.length > 0 ? (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            )}
             <div>
               <div className="font-bold text-[var(--text-primary)]">
-                Today ({todayIso}) timing is over — keep your record up to date
+                Today ({todayIso}) timing is over —{" "}
+                {todayUnmarkedClasses.length > 0
+                  ? `${todayUnmarkedClasses.length} class(es) not yet on portal or marked by you`
+                  : "today's data verified from you / portal"}
               </div>
               <p className="text-[var(--text-secondary)]">
                 {todayUnmarkedClasses.length > 0
-                  ? `${todayUnmarkedClasses.length} class(es) from today are not yet marked or synced. Confirm them or mark absent periods to keep your percentage exact.`
+                  ? `Waiting on you or students.amrita.edu for: ${todayUnmarkedClasses
+                      .map((c) => `${c.courseCode} P${c.periodNo}`)
+                      .join(", ")}. Tap Mark Today Present or Review Today.`
                   : todayConfirmNote ??
-                    "Today's classes are synced/marked. Showing tomorrow's upcoming classes below."}
+                    (selectedDate === todayIso
+                      ? "Showing today's classes below. Tap Next to plan tomorrow."
+                      : `Showing ${nextTeachingIso}'s upcoming classes below.`)}
               </p>
             </div>
           </div>
@@ -360,16 +377,31 @@ export function TodayTab() {
                 Mark Today Present
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setManualDateSelected(true);
-                setSelectedDate(todayIso);
-              }}
-              className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 font-semibold text-[var(--text-primary)]"
-            >
-              Review Today ({todayIso})
-            </button>
+            {selectedDate !== todayIso ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setManualDateSelected(true);
+                  setSelectedDate(todayIso);
+                }}
+                className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 font-semibold text-[var(--text-primary)]"
+              >
+                Review Today ({todayIso})
+              </button>
+            ) : (
+              liveStatus.nextTeachingDay && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualDateSelected(true);
+                    setSelectedDate(liveStatus.nextTeachingDay!.date);
+                  }}
+                  className="min-h-[40px] rounded-xl bg-sky-600 px-3 py-1.5 font-bold text-white"
+                >
+                  Show Tomorrow ({liveStatus.nextTeachingDay.date.slice(5)})
+                </button>
+              )
+            )}
           </div>
         </div>
       )}
@@ -522,6 +554,12 @@ export function TodayTab() {
         <div className="space-y-3">
           {schedule.classes.map((cls) => {
             const ev = evalByCode.get(cls.courseCode);
+            const base = baselineMap.get(cls.courseCode);
+            const portalCovered = Boolean(
+              base &&
+                (base.asOfDate > selectedDate ||
+                  (base.asOfDate === selectedDate && base.asOfPeriod >= cls.periodNo))
+            );
             const rec = recordMap.get(`${selectedDate}#${cls.periodNo}`);
             const currentMark = rec?.status ?? (cls.isCancelled ? "cancelled" : "unknown");
 
@@ -554,6 +592,11 @@ export function TodayTab() {
                       {cls.isLab && (
                         <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                           LAB{cls.labGroup ? ` · Group ${cls.labGroup}` : ""}
+                        </span>
+                      )}
+                      {portalCovered && (
+                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          Portal synced
                         </span>
                       )}
                     </div>
