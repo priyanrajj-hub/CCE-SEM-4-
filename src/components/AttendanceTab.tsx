@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   Calculator,
+  CalendarCheck2,
   Check,
   Copy,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   RefreshCw,
   ShieldAlert,
   Upload,
 } from "lucide-react";
+import { QuickHistory } from "@/components/QuickHistory";
 import { RiskBadge } from "@/components/RiskBadge";
 import {
   mergeDuplicatePortalRows,
@@ -50,8 +53,9 @@ export function AttendanceTab() {
   const [showWhatIf, setShowWhatIf] = useState(true);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
-  // Portal Import Modal State
+  // Portal Import & QuickHistory Modal State
   const [showImport, setShowImport] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [pasteRaw, setPasteRaw] = useState("");
   const [importAsOfDate, setImportAsOfDate] = useState(toIstDateString());
   const [confirmMergeCodes, setConfirmMergeCodes] = useState<string[]>([]);
@@ -158,6 +162,14 @@ export function AttendanceTab() {
           </button>
           <button
             type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"
+          >
+            <CalendarCheck2 className="h-4 w-4" />
+            <span>Fill Past Classes</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowImport((v) => !v)}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#a4123f] px-3 py-2 text-xs font-bold text-white"
           >
@@ -174,6 +186,8 @@ export function AttendanceTab() {
           </button>
         </div>
       </div>
+
+      {showHistory && <QuickHistory onDone={() => setShowHistory(false)} />}
 
       {/* Reminders & Discrepancies */}
       {(state.reminders.length > 0 || state.timetableDiscrepancies.length > 0) && (
@@ -247,10 +261,27 @@ export function AttendanceTab() {
               Close
             </button>
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Re-syncing <strong>replaces</strong> confirmed portal counts (never adds them twice).
-            Paste rows like <code className="font-mono">23CCE211, 15, 17</code>.
-          </p>
+          <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 p-3 text-xs text-[var(--text-secondary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-[var(--text-primary)]">
+                3-Step Safe Portal Sync (No Password Shared, No Scraping)
+              </strong>
+              <a
+                href="https://students.amrita.edu/client/class-attendance?academic_term_id=16"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                <span>Open Amrita Portal</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <p className="mt-1">
+              1. Log into your open Amrita Student Portal tab. · 2. Select &amp; copy your
+              Sem IV attendance table. · 3. Paste below — re-syncing <strong>replaces</strong>{" "}
+              confirmed counts (never adds twice).
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-xs font-medium text-[var(--text-secondary)]">
               Snapshot As-Of Date:

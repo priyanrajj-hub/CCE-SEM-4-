@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Calendar as CalendarIcon, Download, FileEdit, History, ShieldCheck } from "lucide-react";
-import { CALENDAR_DAYS, COURSES, PERIODS, toIstDateString } from "@/lib/seed/cce-sem4";
+import { Calendar as CalendarIcon, Download, FileEdit, History, ShieldCheck, Table2 } from "lucide-react";
+import { CALENDAR_DAYS, COURSES, COURSE_MAP, PERIODS, TIMETABLE_SLOTS, toIstDateString } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
 import {
   generateTimetableIcs,
@@ -98,6 +98,77 @@ export function CalendarTab() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Weekly Timetable Matrix (Mon-Fri x P1-P8) */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+            <Table2 className="h-4 w-4 text-[#a4123f] dark:text-sky-400" />
+            Official II CCE Weekly Timetable Matrix (Group {activeGroup} · AB-005)
+          </h3>
+          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+            Prayer 08:20–08:25 · Tea 10:05–10:20 · Lunch 12:00–12:50
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] border-collapse text-left font-mono text-[11px]">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                <th className="p-2">Day</th>
+                {PERIODS.map((p) => (
+                  <th key={p.periodNo} className="p-2">
+                    <div>{p.label}</div>
+                    <div className="text-[9px] font-normal">
+                      {p.startTime}–{p.endTime}
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(["Mon", "Tue", "Wed", "Thu", "Fri"] as const).map((day) => (
+                <tr key={day} className="border-b border-[var(--border-subtle)] last:border-0">
+                  <td className="p-2 font-bold text-[var(--text-primary)]">{day}</td>
+                  {PERIODS.map((p) => {
+                    const slot = TIMETABLE_SLOTS.find(
+                      (s) =>
+                        s.weekday === day &&
+                        s.periodNo === p.periodNo &&
+                        (s.labGroup === null || s.labGroup === activeGroup)
+                    );
+                    if (!slot) {
+                      return (
+                        <td key={p.periodNo} className="p-2 text-[var(--text-secondary)]/50">
+                          {p.isRemedial ? "Remedial" : "—"}
+                        </td>
+                      );
+                    }
+                    const course = COURSE_MAP[slot.courseCode];
+                    const isLab = course?.ltp.startsWith("0-0-");
+                    return (
+                      <td key={p.periodNo} className="p-1.5">
+                        <div
+                          className={`rounded-lg px-2 py-1 ${
+                            isLab
+                              ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                              : "bg-[#a4123f]/10 text-[#a4123f] dark:text-rose-200"
+                          }`}
+                          title={course?.title}
+                        >
+                          <div className="font-bold">{slot.courseCode}</div>
+                          <div className="truncate text-[9px] opacity-80">
+                            {slot.roomOverride ?? course?.room}
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 

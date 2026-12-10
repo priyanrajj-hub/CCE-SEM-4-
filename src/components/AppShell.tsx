@@ -6,6 +6,7 @@ import {
   Bot,
   CalendarDays,
   Clock,
+  Cloud,
   Cpu,
   Moon,
   Sun,
@@ -21,6 +22,7 @@ import { ProfileTab } from "@/components/ProfileTab";
 import { TodayTab } from "@/components/TodayTab";
 import { DEPARTMENT_METADATA, DISCLAIMER_TEXT } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 type TabKey = "today" | "attendance" | "calendar" | "chat" | "profile";
 
@@ -33,10 +35,11 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ clas
 ];
 
 export function AppShell() {
-  const { state, hydrated, evaluations, activeGroup, toggleTheme } = useAppStore();
+  const { state, hydrated, evaluations, activeGroup, lastSyncedAt, toggleTheme } = useAppStore();
   const [activeTab, setActiveTab] = useState<TabKey>("today");
   const [editingOnboarding, setEditingOnboarding] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const cloudEnabled = isSupabaseConfigured();
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -85,6 +88,23 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-2">
+            {!showOnboarding && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("profile")}
+                className="hidden items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:inline-flex"
+                title="Storage & College Email Sign-In"
+              >
+                <Cloud className="h-3 w-3 text-sky-500" />
+                <span>{cloudEnabled ? "Cloud Sync" : "Local Mode"}</span>
+                <span>·</span>
+                <span>
+                  {lastSyncedAt
+                    ? `Synced ${new Date(lastSyncedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
+                    : "Not synced"}
+                </span>
+              </button>
+            )}
             {isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                 <WifiOff className="h-3.5 w-3.5" />

@@ -1,0 +1,284 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Check, Clock, HelpCircle, X } from "lucide-react";
+import { classifyRisk, formatFloorPercent } from "@/lib/attendance/engine";
+import {
+  countsFromHistory,
+  slotKey,
+  type HistorySlot,
+  type Mark,
+} from "@/lib/attendance/history";
+import { CALENDAR_BY_DATE, COURSE_MAP, toIstDateString } from "@/lib/seed/cce-sem4";
+import { useAppStore } from "@/lib/store/app-store";
+import { getDaySchedule } from "@/lib/timetable/schedule";
+
+const KEY = "cce-history-marks";
+
+const STYLE: Record<Mark, string> = {
+  P: "border-emerald-600/40 bg-emerald-600 text-white",
+  A: "border-red-600/50 bg-red-600 text-white",
+  U: "border-slate-400/40 bg-slate-500/20 text-[var(--text-secondary)]",
+};
+
+const NEXT: Record<Mark, Mark> = { P: "A", A: "U", U: "P" };
+
+export function QuickHistory({
+  onDone,
+  compactConfirm = false,
+}: {
+  onDone: () => void;
+  compactConfirm?: boolean;
+}) {
+  const { activeGroup, state, applyPortalImport } = useAppStore();
+  const [upto, setUpto] = useState(toIstDateString());
+  const [marks, setMarks] = useState<Record<string, Mark>>({});
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) setMarks(JSON.parse(saved) as Record<string, Mark>);
+    } catch {
+      // ignore invalid storage
+    }
+  }, []);
+
+  const days = useMemo(() => {
+    const out: { date: string; cdCode: string | null; slots: HistorySlot[] }[] = [];
+    for (let t = Date.parse("2026-11-18T12:00:00Z"); t <= Date.parse(`${upto}T12:00:00Z`); t += 86400000) {
+      const date = new Date(t).toISOString().slice(0, 10);
+      const sched = getDaySchedule(date, activeGroup, state.overrides);
+      const slots = sched.classes
+        .filter((c) => !c.isCancelled)
+        .map((c) => ({ date, periodNo: c.periodNo, courseCode: c.courseCode }))
+        .filter((s) => Boolean(COURSE_MAP[s.courseCode]));
+      if (slots.length > 0) {
+        out.push({
+          date,
+          cdCode: CALENDAR_BY_DATE[date]?.cdCode ?? null,
+          slots,
+        });
+      }
+    }
+    return out.reverse();
+  }, [upto, activeGroup, state.overrides]);
+
+  const allSlots = useMemo(() => days.flatMap((d) => d.slots), [days]);
+
+  const livePreviewRows = useMemo(
+    () => countsFromHistory(allSlots, marks),
+    [allSlots, marks]
+  );
+
+  function update(patch: Record<string, Mark>) {
+    const next = { ...marks, ...patch };
+    setMarks(next);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+
+  const setDay = (slots: HistorySlot[], m: Mark) =>
+    update(Object.fromEntries(slots.map((s) => [slotKey(s), m])));
+
+  function handleSave() {
+    if (livePreviewRows.length === 0) return;
+    if (compactConfirm) {
+      applyPortalImport(livePreviewRows);
+      onDone();
+      return;
+    }
+    setConfirming(true);
+  }
+
+  function handleConfirmedSave() {
+    applyPortalImport(livePreviewRows);
+    setConfirming(false);
+    onDone();
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-sky-500/30 bg-[var(--bg-card)] p-4 text-xs shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold text-[var(--text-primary)]">
+            Fill Past Classes (18 Nov 2026 → Today)
+          </h3>
+          <p className="text-[11px] text-[var(--text-secondary)]">
+            Every class starts as <strong>Present (✓)</strong>. Tap once for{" "}
+            <strong>Absent (✗)</strong>, twice for <strong>Not updated (?)</strong>.
+          </p>
+        </div>
+        <label className="flex items-center gap-2 font-medium text-[var(--text-secondary)]">
+          Up to:
+          <input
+            type="date"
+            min="2026-11-18"
+            max={toIstDateString()}
+            value={upto}
+            onChange={(e) => setUpto(e.target.value)}
+            className="min-h-[38px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 font-mono text-xs text-[var(--text-primary)]"
+          />
+        </label>
+      </div>
+
+      {/* Live Per-Course Preview Strip */}
+      {livePreviewRows.length > 0 && (
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
+          <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            Live Calculated Totals Preview
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {livePreviewRows.map((r) => {
+              const totalAtt =
+                r.attended +
+                (r.hourMarks?.filter((h) => h.portalStatus === "present").length ?? 0);
+              const totalCond = r.conducted + (r.hourMarks?.length ?? 0);
+              const pct = formatFloorPercent(totalAtt, totalCond);
+              const risk = classifyRisk(totalAtt, totalCond);
+              return (
+                <span
+                  key={r.courseCode}
+                  className={`rounded-lg px-2 py-1 font-mono text-[11px] font-bold ${
+                    risk.riskLevel === "very_risky"
+                      ? "bg-rose-900 text-rose-50"
+                      : risk.riskLevel === "risk"
+                      ? "bg-red-500/20 text-red-700 dark:text-red-300"
+                      : risk.riskLevel === "safe"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-500/15 text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {COURSE_MAP[r.courseCode]?.shortCode ?? r.courseCode}: {totalAtt}/{totalCond} (
+                  {pct.displayPercent})
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Day-by-day grid */}
+      <div className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+        {days.map(({ date, cdCode, slots }) => (
+          <div
+            key={date}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                {new Date(`${date}T12:00:00Z`).toLocaleDateString("en-IN", {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                  timeZone: "UTC",
+                })}
+                {cdCode && (
+                  <span className="ml-1.5 rounded bg-[#a4123f]/15 px-1.5 py-0.5 text-[10px] text-[#a4123f] dark:text-rose-300">
+                    {cdCode}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setDay(slots, "P")}
+                  className="rounded-md bg-emerald-600/15 px-2 py-1 text-emerald-700 dark:text-emerald-300"
+                >
+                  All Present
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDay(slots, "A")}
+                  className="rounded-md bg-red-600/15 px-2 py-1 text-red-700 dark:text-red-300"
+                >
+                  All Absent
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDay(slots, "U")}
+                  className="rounded-md bg-slate-500/15 px-2 py-1 text-[var(--text-secondary)]"
+                >
+                  Not Updated
+                </button>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {slots.map((s) => {
+                const m = marks[slotKey(s)] ?? "P";
+                const course = COURSE_MAP[s.courseCode];
+                return (
+                  <button
+                    key={s.periodNo}
+                    type="button"
+                    onClick={() => update({ [slotKey(s)]: NEXT[m] })}
+                    aria-label={`${date} period ${s.periodNo} ${course?.title ?? s.courseCode} ${m}`}
+                    title={`${course?.code} ${course?.title}`}
+                    className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-bold transition ${STYLE[m]}`}
+                  >
+                    <span>
+                      P{s.periodNo}·{course?.shortCode ?? s.courseCode}
+                    </span>
+                    {m === "P" ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : m === "A" ? (
+                      <X className="h-3.5 w-3.5" />
+                    ) : (
+                      <HelpCircle className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {!confirming ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={livePreviewRows.length === 0}
+            className="min-h-[46px] flex-1 rounded-xl bg-[#a4123f] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#7d0d2f] disabled:opacity-50"
+          >
+            Save &amp; Sync Totals ({livePreviewRows.length} courses)
+          </button>
+          <button
+            type="button"
+            onClick={onDone}
+            className="min-h-[46px] rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]"
+          >
+            Close
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+          <span className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+            <Clock className="h-4 w-4 text-amber-500" />
+            Replace your current course totals with the totals from this grid?
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleConfirmedSave}
+              className="min-h-[40px] rounded-lg bg-[#a4123f] px-3.5 font-bold text-white"
+            >
+              Confirm &amp; Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

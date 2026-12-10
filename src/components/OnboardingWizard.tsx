@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Check, ChevronRight, Grid, Layers, Sparkles, Upload } from "lucide-react";
+import { CalendarCheck2, CalendarDays, Check, ChevronRight, Grid, Layers, Mail, Sparkles, Upload } from "lucide-react";
+import { QuickHistory } from "@/components/QuickHistory";
 import { mergeDuplicatePortalRows, parsePortalPaste } from "@/lib/attendance/engine";
+import { verifyCollegeEmailFormat } from "@/lib/auth/email-check";
 import {
   COURSES,
   COURSE_MAP,
@@ -21,13 +23,15 @@ interface CourseInputState {
 }
 
 export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
-  const { state, completeOnboarding, loadSampleStarterData } = useAppStore();
+  const { state, completeOnboarding, updateProfileFields, loadSampleStarterData } = useAppStore();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [labGroup, setLabGroup] = useState<LabGroup>(state.profile.labGroup ?? "A");
   const [name, setName] = useState(state.profile.name);
   const [rollNo, setRollNo] = useState(state.profile.rollNo);
-  const [entryMode, setEntryMode] = useState<"counts" | "grid" | "paste">("counts");
+  const [collegeEmail, setCollegeEmail] = useState("");
+  const [emailCheckNote, setEmailCheckNote] = useState<string | null>(null);
+  const [entryMode, setEntryMode] = useState<"history" | "counts" | "grid" | "paste">("history");
   const [asOfDate, setAsOfDate] = useState(toIstDateString());
   const [asOfPeriod, setAsOfPeriod] = useState<number>(7);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -222,9 +226,9 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Name (optional, stored locally only — never sent to AI)
+              Name (optional, local only — never sent to AI)
               <input
                 type="text"
                 value={name}
@@ -242,6 +246,37 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                 placeholder="e.g. CH.EN.U4CCE25020"
                 className="mt-1 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
               />
+            </label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1">
+                <Mail className="h-3.5 w-3.5 text-sky-500" /> Amrita Email (optional)
+              </span>
+              <input
+                type="email"
+                value={collegeEmail}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCollegeEmail(v);
+                  if (!v.trim()) {
+                    setEmailCheckNote(null);
+                    return;
+                  }
+                  const res = verifyCollegeEmailFormat(v);
+                  if (res.valid) {
+                    setEmailCheckNote(`Verified ${res.inferredCampus} student domain`);
+                    if (res.inferredRollHint && !rollNo) setRollNo(res.inferredRollHint);
+                  } else {
+                    setEmailCheckNote(res.reason ?? "Invalid email");
+                  }
+                }}
+                placeholder="roll@ch.students.amrita.edu"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+              {emailCheckNote && (
+                <span className="mt-1 block text-[11px] font-medium text-sky-600 dark:text-sky-400">
+                  {emailCheckNote}
+                </span>
+              )}
             </label>
           </div>
 
@@ -266,6 +301,18 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEntryMode("history")}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+                  entryMode === "history"
+                    ? "bg-[#a4123f] text-white"
+                    : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                }`}
+              >
+                <CalendarCheck2 className="h-3.5 w-3.5" />
+                Fill Past Classes
+              </button>
               <button
                 type="button"
                 onClick={() => setEntryMode("counts")}
@@ -333,6 +380,21 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
               </select>
             </label>
           </div>
+
+          {entryMode === "history" && (
+            <QuickHistory
+              compactConfirm
+              onDone={() => {
+                updateProfileFields({
+                  labGroup,
+                  name: name.trim(),
+                  rollNo: rollNo.trim().toUpperCase(),
+                  onboardingCompleted: true,
+                });
+                onDone?.();
+              }}
+            />
+          )}
 
           {entryMode === "paste" && (
             <div className="space-y-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3.5">

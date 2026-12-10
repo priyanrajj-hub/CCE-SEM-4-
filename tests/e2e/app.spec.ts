@@ -17,16 +17,20 @@ test.describe("Amrita CCE Sem IV PWA — End-to-End Flow", () => {
     // 3. Today tab is active
     await expect(page.getByText(/Evening Alert Preview/i)).toBeVisible();
 
-    // 4. Attendance tab: VERY RISKY pinned to top, 3 figures, What-If simulator
+    // 4. Attendance tab: VERY RISKY pinned to top, 3 figures, What-If simulator, Fill Past Classes
     await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Attendance" }).click();
     await expect(page.getByText("VERY RISKY: ATTEND CLASS").first()).toBeVisible();
     await expect(page.getByText("Confirmed").first()).toBeVisible();
     await expect(page.getByText("Expected").first()).toBeVisible();
     await expect(page.getByText("Worst Case").first()).toBeVisible();
     await expect(page.getByText(/What-If Absence Simulator/i)).toBeVisible();
+    await page.getByRole("button", { name: /Fill Past Classes/i }).click();
+    await expect(page.getByText(/Fill Past Classes \(18 Nov 2026/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
 
-    // 5. Calendar tab: check 25 Dec holiday -> "No classes"
+    // 5. Calendar tab: Weekly Timetable Matrix + 25 Dec holiday -> "No classes"
     await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Calendar" }).click();
+    await expect(page.getByText(/Official II CCE Weekly Timetable Matrix/i)).toBeVisible();
     await expect(page.getByText("AY 2026-27 Sem IV Academic Calendar (90 CDs)")).toBeVisible();
     await page.locator('input[type="date"]').first().fill("2026-12-25");
     await expect(page.getByText(/No classes/i)).toBeVisible();
