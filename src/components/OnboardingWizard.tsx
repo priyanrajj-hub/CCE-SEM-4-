@@ -1,7 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarCheck2, CalendarDays, Check, ChevronRight, Grid, Layers, Mail, Sparkles, Upload } from "lucide-react";
+import {
+  CalendarCheck2,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  Grid,
+  Layers,
+  Mail,
+  Sparkles,
+  Upload,
+} from "lucide-react";
 import { QuickHistory } from "@/components/QuickHistory";
 import { mergeDuplicatePortalRows, parsePortalPaste } from "@/lib/attendance/engine";
 import { verifyCollegeEmailFormat } from "@/lib/auth/email-check";
@@ -23,7 +35,14 @@ interface CourseInputState {
 }
 
 export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
-  const { state, completeOnboarding, updateProfileFields, loadSampleStarterData } = useAppStore();
+  const {
+    state,
+    completeOnboarding,
+    updateProfileFields,
+    pendingExtensionSync,
+    applyExtensionSync,
+    loadSampleStarterData,
+  } = useAppStore();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [labGroup, setLabGroup] = useState<LabGroup>(state.profile.labGroup ?? "A");
@@ -194,6 +213,68 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
 
       {step === 1 ? (
         <div className="space-y-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
+          {pendingExtensionSync && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3.5 text-xs">
+              <div>
+                <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                  Detected {pendingExtensionSync.count} classes from your logged-in Amrita Portal!
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Select Group A or B below, then click Apply to auto-fill all courses up to today.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (collegeEmail.trim()) {
+                    updateProfileFields({ collegeEmail: collegeEmail.trim().toLowerCase() });
+                  }
+                  applyExtensionSync(labGroup);
+                  onDone?.();
+                }}
+                className="min-h-[42px] rounded-xl bg-emerald-600 px-4 font-bold text-white"
+              >
+                Apply &amp; Open Dashboard
+              </button>
+            </div>
+          )}
+
+          {/* Direct College Email + Amrita Portal Redirect */}
+          <div className="space-y-2.5 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">
+              Connect Amrita Email &amp; Auto-Collect Your Attendance
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Sign in with your college email, open your Amrita Class Attendance portal tab, and use
+              the zero-password <strong>amrita-sync</strong> browser extension (or bookmarklet) to
+              auto-collect only your own class marks up to today.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="https://students.amrita.edu/client/class-attendance?academic_term_id=16"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white"
+              >
+                <span>Open Amrita Attendance Portal</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="/amrita-sync-extension.zip"
+                download="amrita-sync-extension.zip"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#a4123f]" />
+                <span>Download Sync Extension (.zip)</span>
+              </a>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Extension install: unzip → open <code className="font-mono">chrome://extensions</code>{" "}
+              (or <code className="font-mono">edge://extensions</code>) → enable Developer Mode →{" "}
+              <strong>Load unpacked</strong> → open your Amrita portal months, then return here.
+            </p>
+          </div>
+
           <div>
             <h2 className="text-base font-bold text-[var(--text-primary)]">
               1. Which ML Lab batch (23CCE285) are you in?

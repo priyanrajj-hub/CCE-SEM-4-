@@ -6,8 +6,11 @@ import {
   reconcilePortalSnapshot,
   type PortalSnapshotRow,
 } from "@/lib/attendance/engine";
-import { COURSES, toIstDateString } from "@/lib/seed/cce-sem4";
+import { countsFromHistory, type HistorySlot } from "@/lib/attendance/history";
+import { marksFromPortal } from "@/lib/attendance/portal-grab";
+import { COURSE_MAP, COURSES, toIstDateString } from "@/lib/seed/cce-sem4";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { getDaySchedule } from "@/lib/timetable/schedule";
 import type {
   AttendanceBaseline,
   AttendanceRecord,
@@ -134,6 +137,9 @@ interface AppContextValue {
   requestConnection: (peerName: string, peerEmail: string, labGroup: LabGroup) => void;
   respondConnection: (id: string, accept: boolean) => void;
   setAlertsEnabled: (val: boolean) => void;
+  pendingExtensionSync: { payload: string; count: number; syncedAt: number } | null;
+  applyExtensionSync: (groupOverride?: LabGroup) => { matched: number; coursesCount: number };
+  dismissExtensionSync: () => void;
   loadSampleStarterData: (group?: LabGroup) => void;
   deleteMyAccount: () => Promise<void>;
 }
@@ -143,6 +149,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedAppState>(() => createDefaultState());
   const [hydrated, setHydrated] = useState(false);
+  const [pendingExtensionSync, setPendingExtensionSync] = useState<{
+    payload: string;
+    count: number;
+    syncedAt: number;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -160,6 +171,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setHydrated(true);
     }
+
+    // Listen for live data pushed from the amrita-sync Chrome/Edge extension
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const d = event.data as {
+        source?: string;
+        payload?: string;
+        count?: number;
+        syncedAt?: number;
+      } | null;
+      if (d?.source === "amrita-sync-extension" && typeof d.payload === "string" && d.payload.startsWith("AMR1 ")) {
+        setPendingExtensionSync({
+          payload: d.payload,
+          count: Number(d.count ?? 0),
+          syncedAt: Number(d.syncedAt ?? Date.now()),
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
 
     // Also hydrate from Supabase session when configured & signed in
     fetch("/api/student-state")
@@ -207,6 +237,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         }));
       })
       .catch(() => undefined);
+
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   useEffect(() => {
@@ -513,6 +545,77 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
     setAlertsEnabled(val) {
       setState((prev) => ({ ...prev, alertsEnabled: val }));
+    },
+
+    pendingExtensionSync,
+
+    applyExtensionSync(groupOverride) {
+      if (!pendingExtensionSync) return { matched: 0, coursesCount: 0 };
+      const grp = groupOverride ?? activeGroup;
+      const upto = toIstDateString();
+      const slots: HistorySlot[] = [];
+      for (
+        let t = Date.parse("2026-11-18T12:00:00Z");
+        t <= Date.parse(`${upto}T12:00:00Z`);
+        t += 86400000
+      ) {
+        const date = new Date(t).toISOString().slice(0, 10);
+        const sched = getDaySchedule(date, grp, state.overrides);
+        for (const c of sched.classes) {
+          if (!c.isCancelled && COURSE_MAP[c.courseCode]) {
+            slots.push({ date, periodNo: c.periodNo, courseCode: c.courseCode });
+          }
+        }
+      }
+      const { marks, matched } = marksFromPortal(pendingExtensionSync.payload, slots);
+      if (matched === 0) return { matched: 0, coursesCount: 0 };
+      try {
+        const existing = JSON.parse(localStorage.getItem("cce-history-marks") ?? "{}") as Record<
+          string,
+          unknown
+        >;
+        localStorage.setItem("cce-history-marks", JSON.stringify({ ...existing, ...marks }));
+      } catch {
+        // ignore
+      }
+      const rows = countsFromHistory(slots, marks);
+      const result = reconcilePortalSnapshot({
+        group: grp,
+        previousBaselines: state.baselines,
+        previousRecords: state.records,
+        incomingRows: rows,
+        overrides: state.overrides,
+      });
+      setState((prev) => ({
+        ...prev,
+        baselines: result.updatedBaselines,
+        records: result.updatedRecords,
+        disputes: result.disputes,
+        ambiguousCourses: result.ambiguousCourses,
+        timetableDiscrepancies: result.timetableDiscrepancies,
+        reminders: result.reminders,
+        profile: {
+          ...prev.profile,
+          labGroup: grp,
+          onboardingCompleted: true,
+        },
+        auditLog: [
+          {
+            id: `audit-${Date.now()}`,
+            actor: prev.profile.name || "Student",
+            action: "extension_sync",
+            detail: `Auto-imported ${matched} class marks across ${rows.length} courses from Amrita portal extension`,
+            timestamp: new Date().toISOString(),
+          },
+          ...prev.auditLog,
+        ],
+      }));
+      setPendingExtensionSync(null);
+      return { matched, coursesCount: rows.length };
+    },
+
+    dismissExtensionSync() {
+      setPendingExtensionSync(null);
     },
 
     loadSampleStarterData(group = "A") {

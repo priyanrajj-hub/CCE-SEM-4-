@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Amrita Attendance Sync (Unofficial)",
+  "version": "0.2.0",
+  "description": "Reads the class boxes you view on your logged-in Amrita student portal tab and syncs them directly to your CCE Sem 4 Attendance App. Zero passwords.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://students.amrita.edu/client/*"],
+      "js": ["portal.js"]
+    },
+    {
+      "matches": [
+        "https://cce-sem4-attendance-ai.vercel.app/*",
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*"
+      ],
+      "js": ["app.js"]
+    }
+  ]
+}

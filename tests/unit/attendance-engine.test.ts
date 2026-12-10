@@ -36,6 +36,17 @@ describe("Attendance Engine — Boundaries, Rules R.12 & What-If", () => {
     expect(evalRes.riskLabel).toBe("Not updated");
     expect(evalRes.riskMessage).toBe("Waiting for portal data.");
     expect(evalRes.worstCase.displayPercent).toBe("Not updated yet");
+
+    // Brand new user with NO baseline and NO records yet must also be not_updated (never VERY RISKY)
+    const freshRes = evaluateCourseAttendance({
+      courseCode: "23CCE211",
+      group: "A",
+      baseline: undefined,
+      records: [],
+      now: new Date("2026-12-10T17:00:00+05:30"),
+    });
+    expect(freshRes.riskLevel).toBe("not_updated");
+    expect(freshRes.worstCase.conducted).toBe(0);
   });
 
   it("never rounds 74.99 up to 75 or 79.99 up to 80 and classifies exact boundaries", () => {

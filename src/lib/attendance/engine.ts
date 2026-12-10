@@ -215,18 +215,21 @@ export function evaluateCourseAttendance(input: EvaluateCourseInput): CourseEval
   );
 
   // Determine scheduled classes for this course after baseline up to today (passed classes)
+  const hasAnyCourseData = Boolean(baseline) || postRecords.length > 0;
   const startDate = baseline?.asOfDate ?? "2026-11-18";
   const startPeriod = baseline ? baseline.asOfPeriod : 0;
 
-  const passedScheduled = countScheduledHoursInRange(
-    courseCode,
-    group,
-    startDate,
-    startPeriod,
-    nowDate,
-    8,
-    overrides
-  ).filter((slot) => hasClassPassed(slot.date, slot.periodNo, nowDate, nowTime));
+  const passedScheduled = hasAnyCourseData
+    ? countScheduledHoursInRange(
+        courseCode,
+        group,
+        startDate,
+        startPeriod,
+        nowDate,
+        8,
+        overrides
+      ).filter((slot) => hasClassPassed(slot.date, slot.periodNo, nowDate, nowTime))
+    : [];
 
   // Merge scheduled passed slots + any extra manual/confirmed records post-baseline
   const allSlotKeys = new Set<string>([

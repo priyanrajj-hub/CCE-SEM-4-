@@ -35,7 +35,17 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ clas
 ];
 
 export function AppShell() {
-  const { state, hydrated, evaluations, activeGroup, lastSyncedAt, toggleTheme } = useAppStore();
+  const {
+    state,
+    hydrated,
+    evaluations,
+    activeGroup,
+    lastSyncedAt,
+    pendingExtensionSync,
+    applyExtensionSync,
+    dismissExtensionSync,
+    toggleTheme,
+  } = useAppStore();
   const [activeTab, setActiveTab] = useState<TabKey>("today");
   const [editingOnboarding, setEditingOnboarding] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
@@ -117,7 +127,7 @@ export function AppShell() {
                 Offline
               </span>
             )}
-            {veryRiskyCount > 0 && (
+            {!showOnboarding && veryRiskyCount > 0 && (
               <button
                 type="button"
                 onClick={() => setActiveTab("attendance")}
@@ -126,7 +136,7 @@ export function AppShell() {
                 {veryRiskyCount} VERY RISKY
               </button>
             )}
-            {riskCount > 0 && (
+            {!showOnboarding && riskCount > 0 && (
               <button
                 type="button"
                 onClick={() => setActiveTab("attendance")}
@@ -189,6 +199,34 @@ export function AppShell() {
           <OnboardingWizard onDone={() => setEditingOnboarding(false)} />
         ) : (
           <>
+            {pendingExtensionSync && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs shadow-sm">
+                <div>
+                  <strong className="text-emerald-800 dark:text-emerald-300">
+                    Amrita Sync Extension ready: {pendingExtensionSync.count} portal class marks read
+                  </strong>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Tap Apply to reconcile your attendance up to today for Group {activeGroup}.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyExtensionSync()}
+                    className="min-h-[40px] rounded-xl bg-emerald-600 px-3.5 py-1.5 font-bold text-white"
+                  >
+                    Apply &amp; Sync Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={dismissExtensionSync}
+                    className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 font-semibold"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
             {!state.profile.collegeEmail && activeTab !== "profile" && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs">
                 <span className="text-[var(--text-primary)]">
