@@ -1,0 +1,374 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Calendar as CalendarIcon, Download, FileEdit, History, ShieldCheck } from "lucide-react";
+import { CALENDAR_DAYS, COURSES, PERIODS, toIstDateString } from "@/lib/seed/cce-sem4";
+import { useAppStore } from "@/lib/store/app-store";
+import {
+  generateTimetableIcs,
+  getDaySchedule,
+  getExamCountdowns,
+} from "@/lib/timetable/schedule";
+import type { ClassOverride } from "@/lib/types";
+
+export function CalendarTab() {
+  const { state, activeGroup, updateProfileFields, proposeOverride, decideOverride } = useAppStore();
+  const [selectedDate, setSelectedDate] = useState(() => toIstDateString());
+  const [selectedMonth, setSelectedMonth] = useState("2026-12");
+
+  // Override proposal form
+  const [ovAction, setOvAction] = useState<ClassOverride["action"]>("cancel");
+  const [ovPeriod, setOvPeriod] = useState(1);
+  const [ovCourse, setOvCourse] = useState("23CCE211");
+  const [ovRoom, setOvRoom] = useState("AB-005");
+  const [ovReason, setOvReason] = useState("");
+
+  const schedule = useMemo(
+    () => getDaySchedule(selectedDate, activeGroup, state.overrides),
+    [selectedDate, activeGroup, state.overrides]
+  );
+
+  const monthDays = useMemo(
+    () => CALENDAR_DAYS.filter((d) => d.date.startsWith(selectedMonth)),
+    [selectedMonth]
+  );
+
+  const countdowns = useMemo(() => getExamCountdowns(), []);
+
+  function handleExportIcs() {
+    const ics = generateTimetableIcs(activeGroup, state.overrides);
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `amrita-cce-sem4-group-${activeGroup}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleSubmitOverride(e: React.FormEvent) {
+    e.preventDefault();
+    proposeOverride({
+      date: selectedDate,
+      periodNo: ovPeriod,
+      action: ovAction,
+      courseCode: ovAction === "extra" || ovAction === "swap" ? ovCourse : undefined,
+      labGroup: null,
+      room: ovAction === "room_change" || ovAction === "extra" ? ovRoom : undefined,
+      reason: ovReason.trim() || "Timetable update",
+    });
+    setOvReason("");
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Exam Countdowns & .ics export */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              AY 2026-27 Sem IV Academic Calendar (90 CDs)
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              18 Nov 2026 (CD01) → 31 Mar 2027 (CD90) · 30 Jan 2027 follows Friday TT
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportIcs}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#a4123f] px-3.5 py-2 text-xs font-bold text-white"
+          >
+            <Download className="h-4 w-4" />
+            <span>Export .ics Timetable</span>
+          </button>
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-4">
+          {countdowns.map((m) => (
+            <div
+              key={m.label}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs"
+            >
+              <div className="text-[11px] font-medium text-[var(--text-secondary)]">{m.label}</div>
+              <div className="mt-0.5 font-mono text-sm font-bold text-[#a4123f] dark:text-amber-300">
+                {m.daysRemaining >= 0 ? `${m.daysRemaining} days` : "Passed"}
+              </div>
+              <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+                {m.date} {m.cdCode ? `(${m.cdCode})` : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Month grid & selected date inspection */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+              <CalendarIcon className="h-4 w-4 text-sky-500" />
+              Browse Month
+            </h3>
+            <div className="flex flex-wrap gap-1">
+              {[
+                { key: "2026-11", label: "Nov" },
+                { key: "2026-12", label: "Dec" },
+                { key: "2027-01", label: "Jan" },
+                { key: "2027-02", label: "Feb" },
+                { key: "2027-03", label: "Mar" },
+                { key: "2027-04", label: "Apr" },
+              ].map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setSelectedMonth(m.key)}
+                  className={`min-h-[36px] rounded-lg px-2.5 text-xs font-bold ${
+                    selectedMonth === m.key
+                      ? "bg-[#a4123f] text-white"
+                      : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {monthDays.map((day) => {
+              const isSelected = day.date === selectedDate;
+              const isHol = day.dayType === "holiday";
+              const isExam =
+                day.dayType === "midterm_exam" ||
+                day.dayType === "practical_exam" ||
+                day.dayType === "endsem_exam";
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  onClick={() => setSelectedDate(day.date)}
+                  className={`min-h-[60px] rounded-xl border p-2 text-left text-xs transition ${
+                    isSelected
+                      ? "border-[#a4123f] ring-2 ring-[#a4123f]/40"
+                      : "border-[var(--border-subtle)]"
+                  } ${
+                    isHol
+                      ? "bg-amber-500/10"
+                      : isExam
+                      ? "bg-sky-500/10"
+                      : day.cdCode
+                      ? "bg-[var(--bg-elevated)]"
+                      : "bg-[var(--bg-page)] opacity-70"
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                    <span>
+                      {day.date.slice(5)} ({day.weekday})
+                    </span>
+                    {day.cdCode && (
+                      <span className="rounded bg-[#a4123f]/15 px-1.5 text-[10px] text-[#a4123f] dark:text-rose-300">
+                        {day.cdCode}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-[var(--text-secondary)]">
+                    {day.followsWeekday
+                      ? `Follows ${day.followsWeekday} TT`
+                      : day.note || day.dayType.replace("_", " ")}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Selected Day Schedule + Class Rep Overrides */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="font-mono text-sm font-bold text-[var(--text-primary)]">
+                {selectedDate} · {schedule.calendarDay?.cdCode ?? schedule.calendarDay?.dayType ?? ""}
+              </h3>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="min-h-[36px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 font-mono text-xs"
+              />
+            </div>
+
+            {schedule.classes.length === 0 ? (
+              <p className="mt-3 rounded-xl bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-secondary)]">
+                No classes ({schedule.noClassesReason ?? "Holiday"}).
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {schedule.classes.map((cls) => (
+                  <div
+                    key={`${cls.periodNo}-${cls.courseCode}`}
+                    className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs ${
+                      cls.isCancelled ? "line-through opacity-60" : ""
+                    }`}
+                  >
+                    <div className="flex justify-between font-mono text-[11px] font-bold">
+                      <span>
+                        {cls.label} ({cls.startTime}–{cls.endTime})
+                      </span>
+                      <span className="text-sky-600 dark:text-sky-400">{cls.room}</span>
+                    </div>
+                    <div className="font-semibold text-[var(--text-primary)]">
+                      {cls.courseCode} · {cls.courseTitle}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">
+                      {cls.faculty} {cls.overrideNote ? `· ${cls.overrideNote}` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Admin / Class Rep Override Proposal & Audit Log */}
+          <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-primary)]">
+                <FileEdit className="h-4 w-4 text-[#a4123f]" />
+                Class Rep / Timetable Overrides
+              </h3>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={state.profile.isClassRep}
+                  onChange={(e) => updateProfileFields({ isClassRep: e.target.checked })}
+                  className="accent-[#a4123f]"
+                />
+                Class Rep Mode
+              </label>
+            </div>
+
+            <form onSubmit={handleSubmitOverride} className="space-y-2 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={ovAction}
+                  onChange={(e) => setOvAction(e.target.value as ClassOverride["action"])}
+                  className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2"
+                >
+                  <option value="cancel">Cancel Class</option>
+                  <option value="extra">Extra Class</option>
+                  <option value="room_change">Room Change</option>
+                  <option value="swap">Swap Course</option>
+                </select>
+                <select
+                  value={ovPeriod}
+                  onChange={(e) => setOvPeriod(Number(e.target.value))}
+                  className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2"
+                >
+                  {PERIODS.map((p) => (
+                    <option key={p.periodNo} value={p.periodNo}>
+                      {p.label} ({p.startTime})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {(ovAction === "extra" || ovAction === "swap") && (
+                <select
+                  value={ovCourse}
+                  onChange={(e) => setOvCourse(e.target.value)}
+                  className="min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2"
+                >
+                  {COURSES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} · {c.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {(ovAction === "room_change" || ovAction === "extra") && (
+                <input
+                  type="text"
+                  value={ovRoom}
+                  onChange={(e) => setOvRoom(e.target.value)}
+                  placeholder="Room (e.g. AB-006)"
+                  className="min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5"
+                />
+              )}
+
+              <input
+                type="text"
+                value={ovReason}
+                onChange={(e) => setOvReason(e.target.value)}
+                placeholder="Reason (e.g. Midterm slot / Faculty swap)"
+                className="min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5"
+              />
+              <button
+                type="submit"
+                className="min-h-[42px] w-full rounded-xl bg-sky-600 px-3 py-2 font-bold text-white"
+              >
+                {state.profile.isClassRep ? "Apply & Log Override" : "Propose Override"}
+              </button>
+            </form>
+
+            {state.overrides.filter((o) => o.status === "pending").length > 0 && (
+              <div className="space-y-1.5 pt-2">
+                <div className="text-[11px] font-bold text-amber-600 dark:text-amber-300">
+                  Pending Approval:
+                </div>
+                {state.overrides
+                  .filter((o) => o.status === "pending")
+                  .map((o) => (
+                    <div
+                      key={o.id}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated)] p-2 text-[11px]"
+                    >
+                      <span>
+                        {o.date} P{o.periodNo} {o.action} ({o.reason}) by {o.proposedBy}
+                      </span>
+                      {state.profile.isClassRep && (
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => decideOverride(o.id, "approved")}
+                            className="rounded bg-emerald-600 px-2 py-1 font-bold text-white"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => decideOverride(o.id, "rejected")}
+                            className="rounded bg-red-600 px-2 py-1 font-bold text-white"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            {state.auditLog.length > 0 && (
+              <div className="border-t border-[var(--border-subtle)] pt-2">
+                <div className="mb-1 flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)]">
+                  <History className="h-3.5 w-3.5" />
+                  Audit Log (who changed what)
+                </div>
+                <div className="max-h-28 space-y-1 overflow-y-auto text-[11px] text-[var(--text-secondary)]">
+                  {state.auditLog.slice(0, 8).map((a) => (
+                    <div key={a.id} className="flex items-start gap-1">
+                      <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sky-500" />
+                      <span>
+                        <strong>{a.actor}</strong>: {a.detail}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

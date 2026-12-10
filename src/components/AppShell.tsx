@@ -1,0 +1,215 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  BarChart3,
+  Bot,
+  CalendarDays,
+  Clock,
+  Cpu,
+  Moon,
+  Sun,
+  User,
+  WifiOff,
+} from "lucide-react";
+import { AttendanceTab } from "@/components/AttendanceTab";
+import { CalendarTab } from "@/components/CalendarTab";
+import { ChatTab } from "@/components/ChatTab";
+import { DisclaimerModal } from "@/components/DisclaimerModal";
+import { OnboardingWizard } from "@/components/OnboardingWizard";
+import { ProfileTab } from "@/components/ProfileTab";
+import { TodayTab } from "@/components/TodayTab";
+import { DEPARTMENT_METADATA, DISCLAIMER_TEXT } from "@/lib/seed/cce-sem4";
+import { useAppStore } from "@/lib/store/app-store";
+
+type TabKey = "today" | "attendance" | "calendar" | "chat" | "profile";
+
+const TABS: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { key: "today", label: "Today", icon: Clock },
+  { key: "attendance", label: "Attendance", icon: BarChart3 },
+  { key: "calendar", label: "Calendar", icon: CalendarDays },
+  { key: "chat", label: "Chat", icon: Bot },
+  { key: "profile", label: "Profile", icon: User },
+];
+
+export function AppShell() {
+  const { state, hydrated, evaluations, activeGroup, toggleTheme } = useAppStore();
+  const [activeTab, setActiveTab] = useState<TabKey>("today");
+  const [editingOnboarding, setEditingOnboarding] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+    const updateOnline = () => setIsOffline(!navigator.onLine);
+    updateOnline();
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => {
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
+    };
+  }, []);
+
+  const veryRiskyCount = evaluations.filter((e) => e.riskLevel === "very_risky").length;
+  const riskCount = evaluations.filter((e) => e.riskLevel === "risk").length;
+
+  const showOnboarding =
+    hydrated && (!state.profile.onboardingCompleted || editingOnboarding);
+
+  return (
+    <div className="circuit-grid min-h-screen pb-24 sm:pb-10">
+      <DisclaimerModal />
+
+      {/* Top Amrita ECE / CCE Header */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a4123f] text-white shadow-sm">
+              <Cpu className="h-5 w-5 text-sky-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-extrabold tracking-tight text-[var(--text-primary)] sm:text-base">
+                  Amrita CCE Sem IV
+                </span>
+                <span className="rounded-md bg-[#a4123f]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#a4123f] dark:text-rose-300">
+                  AB-005 · Grp {activeGroup}
+                </span>
+              </div>
+              <p className="hidden text-[11px] text-[var(--text-secondary)] sm:block">
+                {DEPARTMENT_METADATA.institution} · {DEPARTMENT_METADATA.department}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isOffline && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                <WifiOff className="h-3.5 w-3.5" />
+                Offline
+              </span>
+            )}
+            {veryRiskyCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("attendance")}
+                className="rounded-full bg-rose-900 px-2.5 py-1 text-[11px] font-extrabold text-rose-50"
+              >
+                {veryRiskyCount} VERY RISKY
+              </button>
+            )}
+            {riskCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("attendance")}
+                className="hidden rounded-full bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-700 dark:text-red-300 sm:inline-flex"
+              >
+                {riskCount} RISK
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle light or dark theme"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+            >
+              {state.theme === "dark" ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop Tab Bar */}
+        {!showOnboarding && (
+          <nav
+            aria-label="Primary navigation"
+            className="mx-auto hidden max-w-6xl gap-1 px-4 pb-2 sm:flex"
+          >
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setActiveTab(t.key)}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? "bg-[#a4123f] text-white shadow-sm"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-6xl px-4 py-5">
+        {!hydrated ? (
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-secondary)]">
+            Loading CCE Sem IV workspace...
+          </div>
+        ) : showOnboarding ? (
+          <OnboardingWizard onDone={() => setEditingOnboarding(false)} />
+        ) : (
+          <>
+            {activeTab === "today" && <TodayTab />}
+            {activeTab === "attendance" && <AttendanceTab />}
+            {activeTab === "calendar" && <CalendarTab />}
+            {activeTab === "chat" && <ChatTab />}
+            {activeTab === "profile" && (
+              <ProfileTab onReopenOnboarding={() => setEditingOnboarding(true)} />
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Dashboard Footer Disclaimer */}
+      <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-[11px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 px-4 py-3">
+          {DISCLAIMER_TEXT}
+        </p>
+        <p className="mt-2 font-mono text-[10px]">
+          Class Advisor: {DEPARTMENT_METADATA.classAdvisor} · Mentors:{" "}
+          {DEPARTMENT_METADATA.mentors.join(", ")} · Chair: {DEPARTMENT_METADATA.classCommitteeChair}
+        </p>
+      </footer>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {!showOnboarding && (
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-1 py-1.5 backdrop-blur-md sm:hidden"
+        >
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setActiveTab(t.key)}
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold ${
+                  active ? "text-[#a4123f] dark:text-amber-400" : "text-[var(--text-secondary)]"
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+    </div>
+  );
+}

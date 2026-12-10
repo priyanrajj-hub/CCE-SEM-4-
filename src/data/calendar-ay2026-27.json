@@ -1,0 +1,1415 @@
+[
+  {
+    "date": "2026-11-18",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD01",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD01 Commencement of IV, VI & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2026-11-19",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD02",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD02"
+  },
+  {
+    "date": "2026-11-20",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD03",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD03"
+  },
+  {
+    "date": "2026-11-21",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-11-22",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-11-23",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD04",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD04"
+  },
+  {
+    "date": "2026-11-24",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD05",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD05"
+  },
+  {
+    "date": "2026-11-25",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD06",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD06"
+  },
+  {
+    "date": "2026-11-26",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD07",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD07"
+  },
+  {
+    "date": "2026-11-27",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD08",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD08"
+  },
+  {
+    "date": "2026-11-28",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2026-11-29",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-11-30",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD09",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD09"
+  },
+  {
+    "date": "2026-12-01",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD10",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD10"
+  },
+  {
+    "date": "2026-12-02",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD11",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD11"
+  },
+  {
+    "date": "2026-12-03",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD12",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD12"
+  },
+  {
+    "date": "2026-12-04",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD13",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD13"
+  },
+  {
+    "date": "2026-12-05",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-12-06",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-12-07",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD14",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD14"
+  },
+  {
+    "date": "2026-12-08",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD15",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD15"
+  },
+  {
+    "date": "2026-12-09",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD16",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD16"
+  },
+  {
+    "date": "2026-12-10",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD17",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD17"
+  },
+  {
+    "date": "2026-12-11",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD18",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD18"
+  },
+  {
+    "date": "2026-12-12",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2026-12-13",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-12-14",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD19",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD19"
+  },
+  {
+    "date": "2026-12-15",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD20",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD20"
+  },
+  {
+    "date": "2026-12-16",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD21",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD21"
+  },
+  {
+    "date": "2026-12-17",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD22",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD22"
+  },
+  {
+    "date": "2026-12-18",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD23",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD23"
+  },
+  {
+    "date": "2026-12-19",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2026-12-20",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-12-21",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD24",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD24"
+  },
+  {
+    "date": "2026-12-22",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD25",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD25"
+  },
+  {
+    "date": "2026-12-23",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD26",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD26 First Class Committee Meeting for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2026-12-24",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD27",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD27 First Class Committee Meeting for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2026-12-25",
+    "weekday": "Fri",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Christmas"
+  },
+  {
+    "date": "2026-12-26",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-12-27",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2026-12-28",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD28",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD28"
+  },
+  {
+    "date": "2026-12-29",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD29",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD29"
+  },
+  {
+    "date": "2026-12-30",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD30",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD30"
+  },
+  {
+    "date": "2026-12-31",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD31",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD31"
+  },
+  {
+    "date": "2027-01-01",
+    "weekday": "Fri",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - New Year"
+  },
+  {
+    "date": "2027-01-02",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-01-03",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-01-04",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD32",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD32"
+  },
+  {
+    "date": "2027-01-05",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD33",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD33"
+  },
+  {
+    "date": "2027-01-06",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD34",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD34"
+  },
+  {
+    "date": "2027-01-07",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD35",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD35"
+  },
+  {
+    "date": "2027-01-08",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD36",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD36 Mid Semester Faculty Feedback for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-01-09",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-01-10",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-01-11",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD37",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD37"
+  },
+  {
+    "date": "2027-01-12",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD38",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD38"
+  },
+  {
+    "date": "2027-01-13",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD39",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD39"
+  },
+  {
+    "date": "2027-01-14",
+    "weekday": "Thu",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-01-15",
+    "weekday": "Fri",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Pongal"
+  },
+  {
+    "date": "2027-01-16",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Uzhavar Thirunal"
+  },
+  {
+    "date": "2027-01-17",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-01-18",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD40",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD40"
+  },
+  {
+    "date": "2027-01-19",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD41",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD41"
+  },
+  {
+    "date": "2027-01-20",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD42",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD42"
+  },
+  {
+    "date": "2027-01-21",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD43",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD43"
+  },
+  {
+    "date": "2027-01-22",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD44",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD44"
+  },
+  {
+    "date": "2027-01-23",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Thaipoosam"
+  },
+  {
+    "date": "2027-01-24",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-01-25",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD45",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD45"
+  },
+  {
+    "date": "2027-01-26",
+    "weekday": "Tue",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Republic Day"
+  },
+  {
+    "date": "2027-01-27",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD46",
+    "dayType": "midterm_exam",
+    "followsWeekday": null,
+    "note": "CD46 Commencement of Midterm Exam for IV & VI Sem UG Classes"
+  },
+  {
+    "date": "2027-01-28",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD47",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD47"
+  },
+  {
+    "date": "2027-01-29",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD48",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD48"
+  },
+  {
+    "date": "2027-01-30",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": "CD49",
+    "dayType": "instructional",
+    "followsWeekday": "Fri",
+    "note": "CD49 Instructional Day (Friday TT)"
+  },
+  {
+    "date": "2027-01-31",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-02-01",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD50",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD50"
+  },
+  {
+    "date": "2027-02-02",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD51",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD51"
+  },
+  {
+    "date": "2027-02-03",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD52",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD52"
+  },
+  {
+    "date": "2027-02-04",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD53",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD53"
+  },
+  {
+    "date": "2027-02-05",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD54",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD54"
+  },
+  {
+    "date": "2027-02-06",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-02-07",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-02-08",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD55",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD55"
+  },
+  {
+    "date": "2027-02-09",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD56",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD56"
+  },
+  {
+    "date": "2027-02-10",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD57",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD57"
+  },
+  {
+    "date": "2027-02-11",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD58",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD58"
+  },
+  {
+    "date": "2027-02-12",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD59",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD59"
+  },
+  {
+    "date": "2027-02-13",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-02-14",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-02-15",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD60",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD60"
+  },
+  {
+    "date": "2027-02-16",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD61",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD61"
+  },
+  {
+    "date": "2027-02-17",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD62",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD62"
+  },
+  {
+    "date": "2027-02-18",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD63",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD63"
+  },
+  {
+    "date": "2027-02-19",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD64",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD64"
+  },
+  {
+    "date": "2027-02-20",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-02-21",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-02-22",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD65",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD65"
+  },
+  {
+    "date": "2027-02-23",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD66",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD66"
+  },
+  {
+    "date": "2027-02-24",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD67",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD67"
+  },
+  {
+    "date": "2027-02-25",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD68",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD68"
+  },
+  {
+    "date": "2027-02-26",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD69",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD69"
+  },
+  {
+    "date": "2027-02-27",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-02-28",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-01",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD70",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD70"
+  },
+  {
+    "date": "2027-03-02",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD71",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD71"
+  },
+  {
+    "date": "2027-03-03",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD72",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD72"
+  },
+  {
+    "date": "2027-03-04",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD73",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD73 Second Class Committee Meeting for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-03-05",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD74",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD74 Second Class Committee Meeting for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-03-06",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-07",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-08",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD75",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD75 Commencement of Missed Midterm for IV & VI Sem UG Classes"
+  },
+  {
+    "date": "2027-03-09",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD76",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD76"
+  },
+  {
+    "date": "2027-03-10",
+    "weekday": "Wed",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Ramzan"
+  },
+  {
+    "date": "2027-03-11",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD77",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD77"
+  },
+  {
+    "date": "2027-03-12",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD78",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD78"
+  },
+  {
+    "date": "2027-03-13",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-03-14",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-15",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD79",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD79"
+  },
+  {
+    "date": "2027-03-16",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD80",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD80"
+  },
+  {
+    "date": "2027-03-17",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD81",
+    "dayType": "practical_exam",
+    "followsWeekday": null,
+    "note": "CD81 Commencement of End Semester Practical Exam for IV & VI Sem UG Classes"
+  },
+  {
+    "date": "2027-03-18",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD82",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD82"
+  },
+  {
+    "date": "2027-03-19",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": "CD83",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD83"
+  },
+  {
+    "date": "2027-03-20",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": "Non-Instructional Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-03-21",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-22",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD84",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD84"
+  },
+  {
+    "date": "2027-03-23",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD85",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD85"
+  },
+  {
+    "date": "2027-03-24",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD86",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD86"
+  },
+  {
+    "date": "2027-03-25",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": "CD87",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD87"
+  },
+  {
+    "date": "2027-03-26",
+    "weekday": "Fri",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Good Friday"
+  },
+  {
+    "date": "2027-03-27",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-28",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-03-29",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": "CD88",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD88 End Semester Faculty Feedback for IV, VI & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-03-30",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": "CD89",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD89"
+  },
+  {
+    "date": "2027-03-31",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": "CD90",
+    "dayType": "instructional",
+    "followsWeekday": null,
+    "note": "CD90 Last Instruction Day for IV, VI, & VIII Sem UG and IV Sem PG Classes"
+  },
+  {
+    "date": "2027-04-01",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "non_instructional",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-02",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": "Commencement of End Semester Exam for IV & VI Sem UG Classes"
+  },
+  {
+    "date": "2027-04-03",
+    "weekday": "Sat",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-04-04",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-04-05",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-06",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-07",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-08",
+    "weekday": "Thu",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Ugadi"
+  },
+  {
+    "date": "2027-04-09",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-10",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-11",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-04-12",
+    "weekday": "Mon",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-13",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-14",
+    "weekday": "Wed",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Tamil New Year"
+  },
+  {
+    "date": "2027-04-15",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-16",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-17",
+    "weekday": "Sat",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-18",
+    "weekday": "Sun",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday"
+  },
+  {
+    "date": "2027-04-19",
+    "weekday": "Mon",
+    "hw": "H",
+    "cdCode": null,
+    "dayType": "holiday",
+    "followsWeekday": null,
+    "note": "Holiday - Mahavir Jayanti"
+  },
+  {
+    "date": "2027-04-20",
+    "weekday": "Tue",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-21",
+    "weekday": "Wed",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-22",
+    "weekday": "Thu",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  },
+  {
+    "date": "2027-04-23",
+    "weekday": "Fri",
+    "hw": "W",
+    "cdCode": null,
+    "dayType": "endsem_exam",
+    "followsWeekday": null,
+    "note": ""
+  }
+]

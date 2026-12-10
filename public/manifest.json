@@ -1,0 +1,18 @@
+{
+  "name": "Amrita CCE Sem IV — Attendance & AI Assistant",
+  "short_name": "CCE Sem 4",
+  "description": "Unofficial attendance tracker, timetable, what-if simulator & cited AI assistant for II Year B.Tech CCE (Sem IV), Amrita Chennai.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#a4123f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

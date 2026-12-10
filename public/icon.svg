@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <rect width="192" height="192" rx="42" fill="#0F172A"/>
+  <rect x="10" y="10" width="172" height="172" rx="34" stroke="#A4123F" stroke-width="6"/>
+  <path d="M36 96 H64 L78 62 L98 130 L116 80 L128 96 H156" stroke="#38BDF8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="96" r="6" fill="#F59E0B"/>
+  <circle cx="156" cy="96" r="6" fill="#F59E0B"/>
+  <text x="96" y="46" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-size="18" font-weight="700">CCE IV</text>
+  <text x="96" y="160" text-anchor="middle" fill="#F59E0B" font-family="sans-serif" font-size="15" font-weight="700">AMRITA CHN</text>
+</svg>
