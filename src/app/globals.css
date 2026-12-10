@@ -2,12 +2,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-page: #f8fafc;
+  --bg-page: #f5f3f0;
   --bg-card: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --border-subtle: #e2e8f0;
+  --bg-elevated: #f1efe9;
+  --text-primary: #12151f;
+  --text-secondary: #4e5668;
+  --border-subtle: #e4dfd7;
   --amrita-crimson: #a4123f;
   --amrita-crimson-dark: #7d0d2f;
   --amrita-gold: #d97706;
@@ -15,13 +15,13 @@
 }
 
 .dark {
-  --bg-page: #090d16;
-  --bg-card: #111827;
-  --bg-elevated: #1e293b;
+  --bg-page: #070a12;
+  --bg-card: #0e1422;
+  --bg-elevated: #172033;
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --border-subtle: #1e293b;
-  --amrita-crimson: #c81e51;
+  --text-secondary: #9aa7bd;
+  --border-subtle: #1f2b42;
+  --amrita-crimson: #d61f58;
   --amrita-crimson-dark: #9f1239;
   --amrita-gold: #f59e0b;
   --ece-cyan: #38bdf8;
@@ -30,20 +30,87 @@
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
-.circuit-hero {
-  background-image:
-    radial-gradient(circle at 12% 20%, rgba(56, 189, 248, 0.16), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.18), transparent 36%),
-    linear-gradient(135deg, #7d0d2f 0%, #a4123f 48%, #0f172a 100%);
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
+code, pre, .font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Atmospheric Chennai campus dusk + studio stage */
+.depth-stage {
+  background-image:
+    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(164, 18, 63, 0.14), transparent 65%),
+    radial-gradient(ellipse 65% 40% at 90% 8%, rgba(2, 132, 199, 0.12), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 50% 100%, rgba(217, 119, 6, 0.08), transparent 60%);
+}
+
+.dark .depth-stage {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(214, 31, 88, 0.18), transparent 65%),
+    radial-gradient(ellipse 65% 40% at 88% 8%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 50% 100%, rgba(245, 158, 11, 0.08), transparent 60%);
+}
+
+/* 3D layered card with crisp top specular rim and ambient lift */
+.card-3d {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 8px 24px -10px rgba(15, 23, 42, 0.12),
+    0 2px 6px -1px rgba(15, 23, 42, 0.06);
+}
+
+.dark .card-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 32px -14px rgba(0, 0, 0, 0.65),
+    0 2px 8px -2px rgba(0, 0, 0, 0.45);
+}
+
+/* Tactile extruded primary CTA button */
+.btn-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 0 #680a27,
+    0 8px 18px -4px rgba(164, 18, 63, 0.42);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.btn-3d:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 2px 0 #680a27,
+    0 4px 10px -3px rgba(164, 18, 63, 0.35);
+}
+
+/* Architectural dusk hero backdrop */
+.circuit-hero {
+  background-image:
+    radial-gradient(circle at 12% 20%, rgba(56, 189, 248, 0.22), transparent 44%),
+    radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.22), transparent 40%),
+    linear-gradient(135deg, #6b0b28 0%, #a4123f 48%, #0f172a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 18px 40px -16px rgba(125, 13, 47, 0.55);
+}
+
+/* Backward-compat alias mapped to sleek atmospheric stage */
 .circuit-grid {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
+    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(164, 18, 63, 0.11), transparent 65%),
+    radial-gradient(ellipse 65% 40% at 90% 8%, rgba(2, 132, 199, 0.10), transparent 60%);
 }

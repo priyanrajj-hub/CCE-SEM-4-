@@ -113,27 +113,34 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
   return (
     <div className="space-y-4">
       {/* Profile & Preferences */}
-      <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+      <div className="card-3d space-y-4 rounded-3xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)]">
-              {state.profile.name
-                ? revealPii
-                  ? state.profile.name
-                  : maskName(state.profile.name)
-                : "CCE Sem IV Student"}
-            </h2>
-            <p className="font-mono text-xs text-[var(--text-secondary)]">
-              {state.profile.rollNo
-                ? revealPii
-                  ? state.profile.rollNo
-                  : maskRollNo(state.profile.rollNo)
-                : "Local Privacy Profile"}{" "}
-              · Lab Group {activeGroup}
-              {state.profile.collegeEmail && (
-                <> · {revealPii ? state.profile.collegeEmail : maskEmail(state.profile.collegeEmail)}</>
-              )}
-            </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/cce-3d-chip.jpg"
+              alt="CCE profile badge"
+              className="h-11 w-11 rounded-2xl border border-[#a4123f]/30 object-cover shadow-md"
+            />
+            <div>
+              <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                {state.profile.name
+                  ? revealPii
+                    ? state.profile.name
+                    : maskName(state.profile.name)
+                  : "CCE Sem IV Student"}
+              </h2>
+              <p className="font-mono text-xs text-[var(--text-secondary)]">
+                {state.profile.rollNo
+                  ? revealPii
+                    ? state.profile.rollNo
+                    : maskRollNo(state.profile.rollNo)
+                  : "Local Privacy Profile"}{" "}
+                · Lab Group {activeGroup}
+                {state.profile.collegeEmail && (
+                  <> · {revealPii ? state.profile.collegeEmail : maskEmail(state.profile.collegeEmail)}</>
+                )}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button

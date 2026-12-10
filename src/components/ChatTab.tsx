@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { BookOpen, Bot, CheckCircle2, Send, ShieldAlert } from "lucide-react";
+import { CircuitOrb3D } from "@/components/ui3d/CircuitOrb3D";
+import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
 import type { ChatResponsePayload } from "@/lib/ai/chat-orchestrator";
 import { DISCLAIMER_TEXT } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
@@ -124,10 +126,32 @@ export function ChatTab() {
       </div>
 
       {/* Chat Transcript */}
-      <div className="min-h-[320px] max-h-[520px] space-y-3 overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+      <div className="card-3d min-h-[320px] max-h-[520px] space-y-3 overflow-y-auto rounded-3xl p-4">
         {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center text-xs text-[var(--text-secondary)]">
-            <Bot className="mb-2 h-8 w-8 text-[#a4123f] dark:text-sky-400" />
+          <div className="flex flex-col items-center justify-center py-6 text-center text-xs text-[var(--text-secondary)]">
+            <Tilt3DCard intensity={6} className="mb-3 overflow-hidden rounded-2xl shadow-lg">
+              <div className="relative flex h-28 w-72 items-center justify-between overflow-hidden rounded-2xl border border-white/15 bg-slate-950 px-4 text-left text-white">
+                <img
+                  src="/images/ece-lab-bench.jpg"
+                  alt="ECE & ML Lab Copilot"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/70 to-[#7d0d2f]/70" />
+                <div className="relative">
+                  <span className="font-mono text-[10px] font-bold uppercase text-sky-300">
+                    Amrita CCE RAG Engine
+                  </span>
+                  <div className="font-display text-sm font-extrabold">
+                    Zero-Hallucination Copilot
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-rose-100/80">
+                    47 PDF chunks · Tested math tools
+                  </div>
+                </div>
+                <CircuitOrb3D size={68} className="relative shrink-0" />
+              </div>
+            </Tilt3DCard>
+            <Bot className="sr-only" />
             <p className="font-semibold text-[var(--text-primary)]">
               Ask about attendance, skips, timetables, syllabus, or R.12 rules
             </p>

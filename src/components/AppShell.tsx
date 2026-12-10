@@ -73,23 +73,28 @@ export function AppShell() {
     hydrated && (!state.profile.onboardingCompleted || editingOnboarding);
 
   return (
-    <div className="circuit-grid min-h-screen pb-24 sm:pb-10">
+    <div className="depth-stage min-h-screen pb-24 sm:pb-10">
       <DisclaimerModal />
 
       {/* Top Amrita ECE / CCE Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/85 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a4123f] text-white shadow-sm">
-              <Cpu className="h-5 w-5 text-sky-300" />
+            <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-[#a4123f]/40 bg-[#a4123f] shadow-md">
+              <img
+                src="/images/cce-3d-chip.jpg"
+                alt="Amrita CCE 3D core"
+                className="h-full w-full object-cover"
+              />
+              <Cpu className="sr-only" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-extrabold tracking-tight text-[var(--text-primary)] sm:text-base">
+                <span className="font-display text-sm font-extrabold tracking-tight text-[var(--text-primary)] sm:text-base">
                   Amrita CCE Sem IV
                 </span>
                 <span className="rounded-md bg-[#a4123f]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#a4123f] dark:text-rose-300">
-                  AB-005 · Grp {activeGroup}
+                  Chennai · AB-005 · Grp {activeGroup}
                 </span>
               </div>
               <p className="hidden text-[11px] text-[var(--text-secondary)] sm:block">
@@ -177,7 +182,7 @@ export function AppShell() {
                   onClick={() => setActiveTab(t.key)}
                   className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-1.5 text-xs font-bold transition ${
                     active
-                      ? "bg-[#a4123f] text-white shadow-sm"
+                      ? "btn-3d bg-[#a4123f] text-white"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                   }`}
                 >

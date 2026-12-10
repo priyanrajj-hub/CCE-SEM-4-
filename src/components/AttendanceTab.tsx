@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { QuickHistory } from "@/components/QuickHistory";
 import { RiskBadge } from "@/components/RiskBadge";
+import { AttendanceRing3D } from "@/components/ui3d/AttendanceRing3D";
+import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
+import { celebrate } from "@/lib/ui/celebrate";
 import {
   inferEffectiveAsOfFromPortalCounts,
   mergeDuplicatePortalRows,
@@ -135,6 +138,7 @@ export function AttendanceTab() {
       updateProfileFields({ labGroup: parsedImport.detectedGroupHint });
     }
     applyPortalImport(snapshotRows);
+    void celebrate();
     setShowImport(false);
     setPasteRaw("");
   }
@@ -156,10 +160,15 @@ export function AttendanceTab() {
     setTimeout(() => setCopiedId(null), 2000);
   }
 
+  const safeCourses = evaluations.filter((e) => e.riskLevel === "safe").length;
+  const riskCourses = evaluations.filter((e) => e.riskLevel === "risk").length;
+  const veryRiskyCourses = evaluations.filter((e) => e.riskLevel === "very_risky").length;
+  const pendingPortalCourses = evaluations.filter((e) => e.riskLevel === "not_updated").length;
+
   return (
     <div className="space-y-4">
       {/* Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+      <div className="card-3d flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
         <div>
           <h2 className="text-base font-bold text-[var(--text-primary)]">
             Course-Wise Attendance (80% Target · 75% R.12 Floor)
@@ -511,30 +520,77 @@ export function AttendanceTab() {
         </div>
       )}
 
+      {/* 4-Tile Bento Risk Summary */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="card-3d rounded-2xl p-3">
+          <div className="font-mono text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
+            Safe (≥80%)
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            {safeCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">With skip buffer</div>
+        </div>
+        <div className="card-3d rounded-2xl p-3">
+          <div className="font-mono text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
+            Risk (75–79.9%)
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            {riskCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">Below 80% target</div>
+        </div>
+        <div className="card-3d rounded-2xl p-3">
+          <div className="font-mono text-[10px] font-bold uppercase text-rose-700 dark:text-rose-400">
+            Very Risky (&lt;75%)
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-rose-600 dark:text-rose-400">
+            {veryRiskyCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">Pinned priority</div>
+        </div>
+        <div className="card-3d rounded-2xl p-3">
+          <div className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+            Not Updated
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            {pendingPortalCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">Awaiting 0/0 portal</div>
+        </div>
+      </div>
+
       {/* Course Cards (VERY RISKY pinned to top) */}
       <div className="grid gap-3 md:grid-cols-2">
         {evaluations.map((ev) => {
           const isVeryRisky = ev.riskLevel === "very_risky";
           return (
-            <div
+            <Tilt3DCard
               key={ev.courseCode}
-              className={`rounded-2xl border p-4 shadow-sm ${
+              intensity={4}
+              className={`card-3d rounded-2xl p-4 ${
                 isVeryRisky
                   ? "border-2 border-rose-700 bg-rose-950/15 dark:bg-rose-950/35"
                   : ev.riskLevel === "risk"
-                  ? "border-red-500/40 bg-[var(--bg-card)]"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-card)]"
+                  ? "border-red-500/40"
+                  : ""
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <div className="font-mono text-xs font-bold text-[#a4123f] dark:text-sky-400">
                     {ev.courseCode} · {ev.room}
                   </div>
                   <h3 className="text-sm font-bold text-[var(--text-primary)]">{ev.courseTitle}</h3>
                   <p className="text-[11px] text-[var(--text-secondary)]">{ev.faculty}</p>
+                  <div className="mt-1.5">
+                    <RiskBadge level={ev.riskLevel} label={ev.riskLabel} />
+                  </div>
                 </div>
-                <RiskBadge level={ev.riskLevel} label={ev.riskLabel} />
+                <AttendanceRing3D
+                  percent={ev.worstCase.conducted > 0 ? ev.worstCase.percent : null}
+                  riskLevel={ev.riskLevel}
+                />
               </div>
 
               {/* Three required figures: Confirmed, Expected, Worst Case */}
@@ -607,7 +663,7 @@ export function AttendanceTab() {
                   </span>
                 )}
               </div>
-            </div>
+            </Tilt3DCard>
           );
         })}
       </div>

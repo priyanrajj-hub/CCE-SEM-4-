@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Calendar as CalendarIcon, Download, FileEdit, History, ShieldCheck, Table2 } from "lucide-react";
+import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
 import { CALENDAR_DAYS, COURSES, COURSE_MAP, PERIODS, TIMETABLE_SLOTS, toIstDateString } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
 import {
@@ -63,43 +64,52 @@ export function CalendarTab() {
   return (
     <div className="space-y-4">
       {/* Exam Countdowns & .ics export */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)]">
-              AY 2026-27 Sem IV Academic Calendar (90 CDs)
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              18 Nov 2026 (CD01) → 31 Mar 2027 (CD90) · 30 Jan 2027 follows Friday TT
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleExportIcs}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#a4123f] px-3.5 py-2 text-xs font-bold text-white"
-          >
-            <Download className="h-4 w-4" />
-            <span>Export .ics Timetable</span>
-          </button>
-        </div>
-
-        <div className="mt-3 grid gap-2 sm:grid-cols-4">
-          {countdowns.map((m) => (
-            <div
-              key={m.label}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs"
-            >
-              <div className="text-[11px] font-medium text-[var(--text-secondary)]">{m.label}</div>
-              <div className="mt-0.5 font-mono text-sm font-bold text-[#a4123f] dark:text-amber-300">
-                {m.daysRemaining >= 0 ? `${m.daysRemaining} days` : "Passed"}
-              </div>
-              <div className="font-mono text-[10px] text-[var(--text-secondary)]">
-                {m.date} {m.cdCode ? `(${m.cdCode})` : ""}
+      <Tilt3DCard intensity={3} className="overflow-hidden rounded-3xl shadow-lg">
+        <div className="card-3d relative overflow-hidden rounded-3xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/amrita-chennai-campus.jpg"
+                alt="Amrita Chennai Calendar"
+                className="hidden h-12 w-20 rounded-xl border border-white/15 object-cover shadow-sm sm:block"
+              />
+              <div>
+                <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                  AY 2026-27 Sem IV Academic Calendar (90 CDs)
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  18 Nov 2026 (CD01) → 31 Mar 2027 (CD90) · 30 Jan 2027 follows Friday TT
+                </p>
               </div>
             </div>
-          ))}
+            <button
+              type="button"
+              onClick={handleExportIcs}
+              className="btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#a4123f] px-3.5 py-2 text-xs font-bold text-white"
+            >
+              <Download className="h-4 w-4" />
+              <span>Export .ics Timetable</span>
+            </button>
+          </div>
+
+          <div className="mt-3 grid gap-2 sm:grid-cols-4">
+            {countdowns.map((m) => (
+              <div
+                key={m.label}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs shadow-inner"
+              >
+                <div className="text-[11px] font-medium text-[var(--text-secondary)]">{m.label}</div>
+                <div className="mt-0.5 font-mono text-sm font-bold text-[#a4123f] dark:text-amber-300">
+                  {m.daysRemaining >= 0 ? `${m.daysRemaining} days` : "Passed"}
+                </div>
+                <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+                  {m.date} {m.cdCode ? `(${m.cdCode})` : ""}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      </Tilt3DCard>
 
       {/* Weekly Timetable Matrix (Mon-Fri x P1-P8) */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">

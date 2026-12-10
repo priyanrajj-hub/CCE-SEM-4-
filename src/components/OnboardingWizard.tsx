@@ -15,6 +15,9 @@ import {
   Upload,
 } from "lucide-react";
 import { QuickHistory } from "@/components/QuickHistory";
+import { CircuitOrb3D } from "@/components/ui3d/CircuitOrb3D";
+import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
+import { celebrate } from "@/lib/ui/celebrate";
 import {
   inferEffectiveAsOfFromPortalCounts,
   mergeDuplicatePortalRows,
@@ -203,36 +206,122 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="circuit-hero rounded-2xl p-5 text-white shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-wider text-sky-300">
-              Amrita School of Engineering · ECE / CCE
-            </p>
-            <h1 className="mt-1 text-xl font-bold sm:text-2xl">
-              II Year B.Tech CCE (Sem IV) Setup
-            </h1>
-            <p className="mt-1 text-xs text-rose-100/90">
-              Step {step} of 2 · Configure your ML Lab batch &amp; portal baseline counts
-            </p>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <Tilt3DCard intensity={4} className="overflow-hidden rounded-3xl shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-slate-950 p-5 text-white sm:p-7">
+          <img
+            src="/images/amrita-chennai-campus.jpg"
+            alt="Amrita Vishwa Vidyapeetham Chennai Campus at dusk"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#580820]/95 via-[#7d0d2f]/80 to-slate-950/85"
+          />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-black/30 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-sky-300 backdrop-blur-sm">
+                <span>Amrita Chennai · Vengal · ECE / CCE</span>
+              </div>
+              <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-amber-300">
+                Amrita School of Engineering · ECE / CCE
+              </p>
+              <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+                II Year B.Tech CCE (Sem IV) Setup
+              </h1>
+              <p className="mt-1.5 text-xs text-rose-100/90 sm:text-sm">
+                Step {step} of 2 · Configure your ML Lab batch &amp; portal baseline counts
+              </p>
+              <p className="mt-2 text-[11px] italic text-amber-200/90">
+                &ldquo;Śraddhāvān Labhate Jñānam&rdquo; — Consistency turns 75% rules into an effortless 80%+ buffer.
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 sm:items-end">
+              <CircuitOrb3D size={92} className="hidden sm:block" />
+              <button
+                type="button"
+                onClick={() => {
+                  void celebrate();
+                  loadSampleStarterData(labGroup);
+                  onDone?.();
+                }}
+                className="btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-[#a4123f] px-4 py-2 text-xs font-bold text-white"
+              >
+                <Sparkles className="h-4 w-4 text-amber-300" />
+                <span>Load Sample Sem IV Data</span>
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              loadSampleStarterData(labGroup);
-              onDone?.();
-            }}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
-          >
-            <Sparkles className="h-4 w-4 text-amber-300" />
-            <span>Load Sample Sem IV Data</span>
-          </button>
         </div>
-      </div>
+      </Tilt3DCard>
+
+      {step === 1 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
+            <div className="relative h-24 overflow-hidden">
+              <img
+                src="/images/amrita-chennai-campus.jpg"
+                alt="Amrita Chennai Campus"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+              <span className="absolute bottom-2 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Chennai Campus · AB-005
+              </span>
+            </div>
+            <div className="p-3 text-xs">
+              <div className="font-bold text-[var(--text-primary)]">90-Day Sem IV Calendar</div>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                CD01–CD90 schedule, Saturday Friday-TT swap &amp; exam countdowns.
+              </p>
+            </div>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
+            <div className="relative h-24 overflow-hidden">
+              <img
+                src="/images/cce-3d-chip.jpg"
+                alt="3D CCE Microchip Core"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+              <span className="absolute bottom-2 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                3D Signal Shield · R.12
+              </span>
+            </div>
+            <div className="p-3 text-xs">
+              <div className="font-bold text-[var(--text-primary)]">80% Safety Target</div>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                Deterministic math tracks Confirmed, Expected &amp; Worst Case skips.
+              </p>
+            </div>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
+            <div className="relative h-24 overflow-hidden">
+              <img
+                src="/images/ece-lab-bench.jpg"
+                alt="ECE & ML Lab Workstation"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+              <span className="absolute bottom-2 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                SINE · CNET · ASTRA Labs
+              </span>
+            </div>
+            <div className="p-3 text-xs">
+              <div className="font-bold text-[var(--text-primary)]">Grounded RAG Copilot</div>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                Zero hallucinations: cites official PDF page + tested TypeScript outputs.
+              </p>
+            </div>
+          </Tilt3DCard>
+        </div>
+      )}
 
       {step === 1 ? (
-        <div className="space-y-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
+        <div className="card-3d space-y-5 rounded-3xl p-5">
           {pendingExtensionSync && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3.5 text-xs">
               <div>

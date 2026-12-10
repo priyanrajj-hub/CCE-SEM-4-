@@ -12,7 +12,11 @@ import {
   Sparkles,
   UserCheck,
 } from "lucide-react";
+import { CampusInspirationBar } from "@/components/CampusInspirationBar";
 import { RiskBadge } from "@/components/RiskBadge";
+import { CircuitOrb3D } from "@/components/ui3d/CircuitOrb3D";
+import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
+import { celebrate } from "@/lib/ui/celebrate";
 import {
   getFinalisationCountdown,
   simulateAbsence,
@@ -211,6 +215,7 @@ export function TodayTab() {
         status: "present",
       }))
     );
+    void celebrate();
     setTodayConfirmNote(`Marked ${targets.length} class(es) on ${todayIso} as Present.`);
   }
 
@@ -246,92 +251,112 @@ export function TodayTab() {
     liveStatus.nextTeachingDay &&
     selectedDate === liveStatus.nextTeachingDay.date;
 
+  const safeCount = evaluations.filter((e) => e.riskLevel === "safe").length;
+
   return (
     <div className="space-y-4">
-      {/* Live Signal Banner */}
-      <div className="circuit-hero rounded-2xl p-4 text-white shadow-lg sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-sky-300">
-              <Radio className="h-3.5 w-3.5 animate-pulse" />
-              <span>
-                {liveIstClock} IST · Group {activeGroup} ·{" "}
-                {schedule.calendarDay?.cdCode ?? schedule.calendarDay?.dayType ?? "Sem IV"}
-              </span>
+      {/* Live 3D Campus Telemetry Hero */}
+      <Tilt3DCard intensity={4} className="overflow-hidden rounded-3xl shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-slate-950 p-4 text-white sm:p-6">
+          <img
+            src="/images/amrita-chennai-campus.jpg"
+            alt="Amrita Chennai Campus twilight"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#5c0922]/95 via-[#7d0d2f]/80 to-slate-950/90"
+          />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-black/35 px-3 py-1 font-mono text-[11px] text-sky-300 backdrop-blur-sm">
+                <Radio className="h-3.5 w-3.5 animate-pulse" />
+                <span>
+                  {liveIstClock} IST · Group {activeGroup} ·{" "}
+                  {schedule.calendarDay?.cdCode ?? schedule.calendarDay?.dayType ?? "Sem IV"}
+                </span>
+              </div>
+
+              {liveStatus.currentClass ? (
+                <>
+                  <h2 className="mt-2 font-display text-lg font-extrabold sm:text-2xl">
+                    Now: {liveStatus.currentClass.courseCode} {liveStatus.currentClass.courseTitle}
+                  </h2>
+                  <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-amber-300" />
+                      {liveStatus.minutesRemaining} min left (ends {liveStatus.currentClass.endTime} IST)
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      <MapPin className="h-3.5 w-3.5 text-sky-300" />
+                      {liveStatus.currentClass.room}
+                    </span>
+                  </p>
+                </>
+              ) : liveStatus.nextClass ? (
+                <>
+                  <h2 className="mt-2 font-display text-lg font-extrabold sm:text-2xl">
+                    Next Today: {liveStatus.nextClass.courseCode} {liveStatus.nextClass.courseTitle}
+                  </h2>
+                  <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-amber-300" />
+                      Starts in {formatDurationMinutes(liveStatus.minutesUntilNext ?? 0)} (
+                      {liveStatus.nextClass.startTime} IST)
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      <MapPin className="h-3.5 w-3.5 text-sky-300" />
+                      {liveStatus.nextClass.room}
+                    </span>
+                  </p>
+                </>
+              ) : liveStatus.dayCompleted && liveStatus.nextTeachingDay?.firstClass ? (
+                <>
+                  <h2 className="mt-2 font-display text-lg font-extrabold sm:text-2xl">
+                    Today&apos;s classes are over — Next: {liveStatus.nextTeachingDay.weekday},{" "}
+                    {liveStatus.nextTeachingDay.date} ({liveStatus.nextTeachingDay.cdCode ?? "Next"})
+                  </h2>
+                  <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-amber-300" />
+                      {liveStatus.lastClassEndTime
+                        ? `Today ended at ${liveStatus.lastClassEndTime} IST · `
+                        : ""}
+                      Next P1 starts in{" "}
+                      {formatDurationMinutes(liveStatus.nextTeachingDay.minutesUntilFirst ?? 0)} (
+                      {liveStatus.nextTeachingDay.firstClass.startTime} IST)
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      <MapPin className="h-3.5 w-3.5 text-sky-300" />
+                      {liveStatus.nextTeachingDay.firstClass.courseCode} (
+                      {liveStatus.nextTeachingDay.firstClass.room})
+                    </span>
+                  </p>
+                </>
+              ) : (
+                <h2 className="mt-2 font-display text-lg font-extrabold sm:text-2xl">
+                  No live class running right now
+                </h2>
+              )}
             </div>
 
-            {liveStatus.currentClass ? (
-              <>
-                <h2 className="mt-2 text-lg font-bold sm:text-xl">
-                  Now: {liveStatus.currentClass.courseCode} {liveStatus.currentClass.courseTitle}
-                </h2>
-                <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-amber-300" />
-                    {liveStatus.minutesRemaining} min left (ends {liveStatus.currentClass.endTime} IST)
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono">
-                    <MapPin className="h-3.5 w-3.5 text-sky-300" />
-                    {liveStatus.currentClass.room}
-                  </span>
-                </p>
-              </>
-            ) : liveStatus.nextClass ? (
-              <>
-                <h2 className="mt-2 text-lg font-bold sm:text-xl">
-                  Next Today: {liveStatus.nextClass.courseCode} {liveStatus.nextClass.courseTitle}
-                </h2>
-                <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-amber-300" />
-                    Starts in {formatDurationMinutes(liveStatus.minutesUntilNext ?? 0)} (
-                    {liveStatus.nextClass.startTime} IST)
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono">
-                    <MapPin className="h-3.5 w-3.5 text-sky-300" />
-                    {liveStatus.nextClass.room}
-                  </span>
-                </p>
-              </>
-            ) : liveStatus.dayCompleted && liveStatus.nextTeachingDay?.firstClass ? (
-              <>
-                <h2 className="mt-2 text-lg font-bold sm:text-xl">
-                  Today&apos;s classes are over — Next: {liveStatus.nextTeachingDay.weekday},{" "}
-                  {liveStatus.nextTeachingDay.date} ({liveStatus.nextTeachingDay.cdCode ?? "Next"})
-                </h2>
-                <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-amber-300" />
-                    {liveStatus.lastClassEndTime
-                      ? `Today ended at ${liveStatus.lastClassEndTime} IST · `
-                      : ""}
-                    Next P1 starts in{" "}
-                    {formatDurationMinutes(liveStatus.nextTeachingDay.minutesUntilFirst ?? 0)} (
-                    {liveStatus.nextTeachingDay.firstClass.startTime} IST)
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono">
-                    <MapPin className="h-3.5 w-3.5 text-sky-300" />
-                    {liveStatus.nextTeachingDay.firstClass.courseCode} (
-                    {liveStatus.nextTeachingDay.firstClass.room})
-                  </span>
-                </p>
-              </>
-            ) : (
-              <h2 className="mt-2 text-lg font-bold sm:text-xl">No live class running right now</h2>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-right font-mono text-xs">
-            <div className="text-[10px] uppercase text-sky-300">R.12.5 Finalisation</div>
-            <div className="font-bold text-amber-300">
-              {finalisation.daysRemaining >= 0
-                ? `${finalisation.daysRemaining}d left`
-                : "Finalised"}
+            <div className="flex items-center gap-3">
+              <CircuitOrb3D size={88} className="hidden sm:block" />
+              <div className="rounded-2xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-right font-mono text-xs backdrop-blur-sm">
+                <div className="text-[10px] uppercase text-sky-300">R.12.5 Finalisation</div>
+                <div className="text-base font-extrabold text-amber-300">
+                  {finalisation.daysRemaining >= 0
+                    ? `${finalisation.daysRemaining}d left`
+                    : "Finalised"}
+                </div>
+                <div className="text-[10px] text-rose-100/80">{finalisation.finalisationDate}</div>
+              </div>
             </div>
-            <div className="text-[10px] text-rose-100/80">{finalisation.finalisationDate}</div>
           </div>
         </div>
-      </div>
+      </Tilt3DCard>
+
+      <CampusInspirationBar safeCount={safeCount} totalCount={evaluations.length} />
 
       {/* End-of-day Maintenance Card when today's timing is over */}
       {liveStatus.dayCompleted && todaySchedule.classes.length > 0 && (
@@ -407,7 +432,7 @@ export function TodayTab() {
       )}
 
       {/* Evening-before alert preview */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 shadow-sm">
+      <div className="card-3d flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
         <div className="flex items-start gap-2.5 text-xs">
           <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#a4123f] dark:text-amber-400" />
           <div>
@@ -574,10 +599,10 @@ export function TodayTab() {
             return (
               <div
                 key={`${cls.periodNo}-${cls.courseCode}`}
-                className={`rounded-2xl border p-4 shadow-sm transition ${
+                className={`card-3d rounded-2xl p-4 transition ${
                   cls.isCancelled
                     ? "border-slate-500/30 bg-[var(--bg-elevated)] opacity-70"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-card)]"
+                    : ""
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
