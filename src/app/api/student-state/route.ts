@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AttendanceRecordSchemaPlaceholder } from "@/lib/api-schemas";
+import { isAllowedSameOrigin } from "@/lib/security";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const SaveStateSchema = AttendanceRecordSchemaPlaceholder.extend({
@@ -47,6 +48,9 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  if (!isAllowedSameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  }
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ mode: "local", saved: false }, { status: 200 });
@@ -61,14 +65,18 @@ export async function PUT(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    const raw = await req.text();
+    if (raw.length > 262_144) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+    body = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
   const parsed = SaveStateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Validation error", details: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ error: "Validation error" }, { status: 400 });
   }
 
   const { profile, baselines, records } = parsed.data;
@@ -130,7 +138,10 @@ export async function PUT(req: NextRequest) {
   return NextResponse.json({ mode: "supabase", saved: true });
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  if (!isAllowedSameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  }
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ mode: "local", deleted: true });

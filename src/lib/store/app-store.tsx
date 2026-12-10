@@ -9,6 +9,7 @@ import {
 import { countsFromHistory, type HistorySlot } from "@/lib/attendance/history";
 import { marksFromPortal } from "@/lib/attendance/portal-grab";
 import { COURSE_MAP, COURSES, toIstDateString } from "@/lib/seed/cce-sem4";
+import { isValidAmr1Payload } from "@/lib/security";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getDaySchedule } from "@/lib/timetable/schedule";
 import type {
@@ -181,7 +182,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         count?: number;
         syncedAt?: number;
       } | null;
-      if (d?.source === "amrita-sync-extension" && typeof d.payload === "string" && d.payload.startsWith("AMR1 ")) {
+      if (
+        d?.source === "amrita-sync-extension" &&
+        typeof d.payload === "string" &&
+        isValidAmr1Payload(d.payload)
+      ) {
         setPendingExtensionSync({
           payload: d.payload,
           count: Number(d.count ?? 0),

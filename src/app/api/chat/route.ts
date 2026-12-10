@@ -7,9 +7,8 @@ import {
 } from "@/lib/ai/chat-orchestrator";
 import type { StudentToolContext } from "@/lib/ai/tools";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import {
-  AttendanceRecordSchemaPlaceholder,
-} from "@/lib/api-schemas";
+import { AttendanceRecordSchemaPlaceholder } from "@/lib/api-schemas";
+import { isAllowedSameOrigin, sanitizeUserText } from "@/lib/security";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 25;
@@ -35,6 +34,15 @@ const ChatRequestSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  if (!isAllowedSameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  }
+
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (contentLength > 65_536) {
+    return NextResponse.json({ error: "Request body too large." }, { status: 413 });
+  }
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const rl = checkRateLimit(ip);
   if (!rl.allowed) {
@@ -46,7 +54,11 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    const rawText = await req.text();
+    if (rawText.length > 65_536) {
+      return NextResponse.json({ error: "Request body too large." }, { status: 413 });
+    }
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
@@ -54,9 +66,13 @@ export async function POST(req: NextRequest) {
   const parsed = ChatRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid request payload", details: parsed.error.flatten() },
+      { error: "Invalid request payload" },
       { status: 400 }
     );
+  }
+  const cleanMessage = sanitizeUserText(parsed.data.message);
+  if (!cleanMessage) {
+    return NextResponse.json({ error: "Message cannot be empty." }, { status: 400 });
   }
 
   // Resolve user identity from session when Supabase is active; NEVER trust userId from request/LLM
@@ -90,7 +106,7 @@ export async function POST(req: NextRequest) {
 
   // Notice: we do NOT log chat content by default (Section 9 Privacy)
   try {
-    const response = await handleStudentChat(parsed.data.message, ctx, primaryCaller);
+    const response = await handleStudentChat(cleanMessage, ctx, primaryCaller);
     return NextResponse.json(response);
   } catch {
     if (geminiKey && openAiKey) {
@@ -99,13 +115,13 @@ export async function POST(req: NextRequest) {
           openAiKey,
           process.env.OPENAI_MODEL || "gpt-4o-mini"
         );
-        const response = await handleStudentChat(parsed.data.message, ctx, openAiFallback);
+        const response = await handleStudentChat(cleanMessage, ctx, openAiFallback);
         return NextResponse.json(response);
       } catch {
         // Fall through to deterministic verified tools
       }
     }
-    const fallback = await handleStudentChat(parsed.data.message, ctx, undefined);
+    const fallback = await handleStudentChat(cleanMessage, ctx, undefined);
     return NextResponse.json(fallback);
   }
 }
