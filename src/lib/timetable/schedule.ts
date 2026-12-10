@@ -195,16 +195,45 @@ export function getFreePeriodsForDate(
   return PERIODS.filter((p) => !p.isRemedial && !busy.has(p.periodNo));
 }
 
+export interface NextTeachingDayInfo {
+  date: string;
+  cdCode: string | null;
+  weekday: string;
+  firstClass: ScheduledClassItem | null;
+  minutesUntilFirst: number | null;
+  classCount: number;
+}
+
 export interface LiveClassStatus {
+  todayDate: string;
+  currentIstTime: string;
   currentClass: ScheduledClassItem | null;
   nextClass: ScheduledClassItem | null;
   minutesRemaining: number | null;
   minutesUntilNext: number | null;
+  dayCompleted: boolean;
+  lastClassEndTime: string | null;
+  nextTeachingDay: NextTeachingDayInfo | null;
 }
 
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
+}
+
+export function getNextTeachingDay(
+  afterDate: string,
+  group: LabGroup,
+  overrides: ClassOverride[] = []
+): DaySchedule | null {
+  for (const day of CALENDAR_DAYS) {
+    if (day.date <= afterDate) continue;
+    const sched = getDaySchedule(day.date, group, overrides);
+    if (sched.classes.some((c) => !c.isCancelled)) {
+      return sched;
+    }
+  }
+  return null;
 }
 
 export function getLiveClassStatus(
@@ -231,11 +260,41 @@ export function getLiveClassStatus(
     }
   }
 
+  const lastClass = active.length > 0 ? active[active.length - 1] : null;
+  const lastClassEndTime = lastClass ? lastClass.endTime : null;
+  const dayCompleted =
+    active.length === 0 || (lastClass !== null && nowMin >= toMinutes(lastClass.endTime));
+
+  const nextSched = getNextTeachingDay(today, group, overrides);
+  let nextTeachingDay: NextTeachingDayInfo | null = null;
+  if (nextSched) {
+    const nextActive = nextSched.classes.filter((c) => !c.isCancelled);
+    const firstClass = nextActive[0] ?? null;
+    let minutesUntilFirst: number | null = null;
+    if (firstClass) {
+      const targetMs = Date.parse(`${nextSched.date}T${firstClass.startTime}:00+05:30`);
+      minutesUntilFirst = Math.max(0, Math.round((targetMs - now.getTime()) / 60000));
+    }
+    nextTeachingDay = {
+      date: nextSched.date,
+      cdCode: nextSched.calendarDay?.cdCode ?? null,
+      weekday: nextSched.calendarDay?.weekday ?? "",
+      firstClass,
+      minutesUntilFirst,
+      classCount: nextActive.length,
+    };
+  }
+
   return {
+    todayDate: today,
+    currentIstTime: currentHHMM,
     currentClass,
     nextClass,
     minutesRemaining: currentClass ? toMinutes(currentClass.endTime) - nowMin : null,
     minutesUntilNext: nextClass ? toMinutes(nextClass.startTime) - nowMin : null,
+    dayCompleted,
+    lastClassEndTime,
+    nextTeachingDay,
   };
 }
 

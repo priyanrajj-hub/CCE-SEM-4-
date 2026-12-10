@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Bell,
+  CalendarArrowUp,
+  CheckCircle2,
   Clock,
   MapPin,
   Radio,
@@ -15,7 +17,7 @@ import {
   getFinalisationCountdown,
   simulateAbsence,
 } from "@/lib/attendance/engine";
-import { toIstDateString } from "@/lib/seed/cce-sem4";
+import { APP_TIMEZONE, toIstDateString } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
 import {
   getDaySchedule,
@@ -24,10 +26,38 @@ import {
 } from "@/lib/timetable/schedule";
 import type { ClassStatus } from "@/lib/types";
 
+function formatDurationMinutes(mins: number): string {
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h ${m}m`;
+}
+
 export function TodayTab() {
-  const { state, activeGroup, evaluations, markClassStatus, setAlertsEnabled } = useAppStore();
+  const {
+    state,
+    activeGroup,
+    evaluations,
+    markClassStatus,
+    saveMultipleRecords,
+    setAlertsEnabled,
+  } = useAppStore();
+
   const [now, setNow] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(() => toIstDateString());
+  const [manualDateSelected, setManualDateSelected] = useState(false);
+
+  const initialLive = useMemo(
+    () => getLiveClassStatus(new Date(), activeGroup, state.overrides),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [selectedDate, setSelectedDate] = useState(() =>
+    initialLive.dayCompleted && initialLive.nextTeachingDay
+      ? initialLive.nextTeachingDay.date
+      : initialLive.todayDate
+  );
+
   const [pendingWarning, setPendingWarning] = useState<{
     date: string;
     periodNo: number;
@@ -36,32 +66,57 @@ export function TodayTab() {
     warnings: string[];
   } | null>(null);
   const [pushStatus, setPushStatus] = useState<string | null>(null);
+  const [todayConfirmNote, setTodayConfirmNote] = useState<string | null>(null);
 
+  // Live 1-second IST clock
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30_000);
+    const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
   const todayIso = toIstDateString(now);
-  const tomorrowIso = useMemo(() => {
-    const dt = new Date(`${todayIso}T12:00:00+05:30`);
-    dt.setUTCDate(dt.getUTCDate() + 1);
-    return toIstDateString(dt);
-  }, [todayIso]);
+
+  const liveIstClock = useMemo(() => {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: APP_TIMEZONE,
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+    }).format(now);
+  }, [now]);
+
+  const liveStatus = useMemo(
+    () => getLiveClassStatus(now, activeGroup, state.overrides),
+    [now, activeGroup, state.overrides]
+  );
+
+  // If user hasn't manually chosen a date and today transitions to completed, switch to next teaching day
+  useEffect(() => {
+    if (!manualDateSelected && liveStatus.dayCompleted && liveStatus.nextTeachingDay) {
+      setSelectedDate(liveStatus.nextTeachingDay.date);
+    }
+  }, [manualDateSelected, liveStatus.dayCompleted, liveStatus.nextTeachingDay]);
+
+  const nextTeachingIso = liveStatus.nextTeachingDay?.date ?? todayIso;
 
   const schedule = useMemo(
     () => getDaySchedule(selectedDate, activeGroup, state.overrides),
     [selectedDate, activeGroup, state.overrides]
   );
 
-  const tomorrowSchedule = useMemo(
-    () => getDaySchedule(tomorrowIso, activeGroup, state.overrides),
-    [tomorrowIso, activeGroup, state.overrides]
+  const todaySchedule = useMemo(
+    () => getDaySchedule(todayIso, activeGroup, state.overrides),
+    [todayIso, activeGroup, state.overrides]
   );
 
-  const liveStatus = useMemo(
-    () => getLiveClassStatus(now, activeGroup, state.overrides),
-    [now, activeGroup, state.overrides]
+  const nextSchedule = useMemo(
+    () => getDaySchedule(nextTeachingIso, activeGroup, state.overrides),
+    [nextTeachingIso, activeGroup, state.overrides]
   );
 
   const freePeriods = useMemo(
@@ -81,11 +136,32 @@ export function TodayTab() {
     [state.records]
   );
 
+  const baselineMap = useMemo(
+    () => new Map(state.baselines.map((b) => [b.courseCode, b])),
+    [state.baselines]
+  );
+
+  // Check today's classes that have passed and are not yet marked post-baseline
+  const todayUnmarkedClasses = useMemo(() => {
+    if (!liveStatus.dayCompleted) return [];
+    return todaySchedule.classes.filter((cls) => {
+      if (cls.isCancelled) return false;
+      const base = baselineMap.get(cls.courseCode);
+      const coveredByBaseline =
+        base &&
+        (base.asOfDate > todayIso ||
+          (base.asOfDate === todayIso && base.asOfPeriod >= cls.periodNo));
+      if (coveredByBaseline) return false;
+      const rec = recordMap.get(`${todayIso}#${cls.periodNo}`);
+      return !rec || rec.status === "unknown";
+    });
+  }, [liveStatus.dayCompleted, todaySchedule.classes, baselineMap, todayIso, recordMap]);
+
   // Evening-before alert summary
   const tomorrowAlertSummary = useMemo(() => {
-    const active = tomorrowSchedule.classes.filter((c) => !c.isCancelled);
+    const active = nextSchedule.classes.filter((c) => !c.isCancelled);
     if (active.length === 0) {
-      return `Tomorrow (${tomorrowIso}): No classes (${tomorrowSchedule.noClassesReason ?? "holiday"}).`;
+      return `Next (${nextTeachingIso}): No classes (${nextSchedule.noClassesReason ?? "holiday"}).`;
     }
     const uniqueCodes = Array.from(new Set(active.map((c) => c.courseCode)));
     const tightest = uniqueCodes
@@ -94,9 +170,9 @@ export function TodayTab() {
       .sort((a, b) => a.canMissNow - b.canMissNow)[0];
 
     return tightest
-      ? `Tomorrow (${tomorrowIso}): ${uniqueCodes.length} courses; ${tightest.courseTitle} has ${tightest.canMissNow} skip(s) left (${tightest.worstCase.displayPercent}).`
-      : `Tomorrow (${tomorrowIso}): ${uniqueCodes.length} courses scheduled.`;
-  }, [tomorrowSchedule, tomorrowIso, evalByCode]);
+      ? `Next (${nextTeachingIso}): ${uniqueCodes.length} courses; ${tightest.courseTitle} has ${tightest.canMissNow} skip(s) left (${tightest.worstCase.displayPercent}).`
+      : `Next (${nextTeachingIso}): ${uniqueCodes.length} courses scheduled.`;
+  }, [nextSchedule, nextTeachingIso, evalByCode]);
 
   function handleMarkTap(date: string, periodNo: number, courseCode: string, status: ClassStatus) {
     if (status === "absent" || status === "medical_leave" || status === "other_leave") {
@@ -120,6 +196,22 @@ export function TodayTab() {
       }
     }
     markClassStatus({ date, periodNo, courseCode, status });
+  }
+
+  function handleMarkAllTodayPresent() {
+    const targets = todayUnmarkedClasses.length > 0
+      ? todayUnmarkedClasses
+      : todaySchedule.classes.filter((c) => !c.isCancelled);
+    if (targets.length === 0) return;
+    saveMultipleRecords(
+      targets.map((c) => ({
+        date: todayIso,
+        periodNo: c.periodNo,
+        courseCode: c.courseCode,
+        status: "present",
+      }))
+    );
+    setTodayConfirmNote(`Marked ${targets.length} class(es) on ${todayIso} as Present.`);
   }
 
   async function handleEnableAlerts() {
@@ -149,6 +241,11 @@ export function TodayTab() {
     }
   }
 
+  const showingTomorrowAuto =
+    liveStatus.dayCompleted &&
+    liveStatus.nextTeachingDay &&
+    selectedDate === liveStatus.nextTeachingDay.date;
+
   return (
     <div className="space-y-4">
       {/* Live Signal Banner */}
@@ -158,43 +255,70 @@ export function TodayTab() {
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-sky-300">
               <Radio className="h-3.5 w-3.5 animate-pulse" />
               <span>
-                IST {todayIso} · Group {activeGroup} ·{" "}
+                {liveIstClock} IST · Group {activeGroup} ·{" "}
                 {schedule.calendarDay?.cdCode ?? schedule.calendarDay?.dayType ?? "Sem IV"}
               </span>
             </div>
-            <h2 className="mt-2 text-lg font-bold sm:text-xl">
-              {liveStatus.currentClass
-                ? `Now: ${liveStatus.currentClass.courseCode} ${liveStatus.currentClass.courseTitle}`
-                : liveStatus.nextClass
-                ? `Next: ${liveStatus.nextClass.courseCode} ${liveStatus.nextClass.courseTitle}`
-                : "No live class running right now"}
-            </h2>
-            <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
-              {liveStatus.currentClass && (
-                <>
+
+            {liveStatus.currentClass ? (
+              <>
+                <h2 className="mt-2 text-lg font-bold sm:text-xl">
+                  Now: {liveStatus.currentClass.courseCode} {liveStatus.currentClass.courseTitle}
+                </h2>
+                <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5 text-amber-300" />
-                    {liveStatus.minutesRemaining} min left (ends {liveStatus.currentClass.endTime})
+                    {liveStatus.minutesRemaining} min left (ends {liveStatus.currentClass.endTime} IST)
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono">
                     <MapPin className="h-3.5 w-3.5 text-sky-300" />
                     {liveStatus.currentClass.room}
                   </span>
-                </>
-              )}
-              {!liveStatus.currentClass && liveStatus.nextClass && (
-                <>
+                </p>
+              </>
+            ) : liveStatus.nextClass ? (
+              <>
+                <h2 className="mt-2 text-lg font-bold sm:text-xl">
+                  Next Today: {liveStatus.nextClass.courseCode} {liveStatus.nextClass.courseTitle}
+                </h2>
+                <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5 text-amber-300" />
-                    Starts in {liveStatus.minutesUntilNext} min ({liveStatus.nextClass.startTime})
+                    Starts in {formatDurationMinutes(liveStatus.minutesUntilNext ?? 0)} (
+                    {liveStatus.nextClass.startTime} IST)
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono">
                     <MapPin className="h-3.5 w-3.5 text-sky-300" />
                     {liveStatus.nextClass.room}
                   </span>
-                </>
-              )}
-            </p>
+                </p>
+              </>
+            ) : liveStatus.dayCompleted && liveStatus.nextTeachingDay?.firstClass ? (
+              <>
+                <h2 className="mt-2 text-lg font-bold sm:text-xl">
+                  Today&apos;s classes are over — Next: {liveStatus.nextTeachingDay.weekday},{" "}
+                  {liveStatus.nextTeachingDay.date} ({liveStatus.nextTeachingDay.cdCode ?? "Next"})
+                </h2>
+                <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/90">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 text-amber-300" />
+                    {liveStatus.lastClassEndTime
+                      ? `Today ended at ${liveStatus.lastClassEndTime} IST · `
+                      : ""}
+                    Next P1 starts in{" "}
+                    {formatDurationMinutes(liveStatus.nextTeachingDay.minutesUntilFirst ?? 0)} (
+                    {liveStatus.nextTeachingDay.firstClass.startTime} IST)
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono">
+                    <MapPin className="h-3.5 w-3.5 text-sky-300" />
+                    {liveStatus.nextTeachingDay.firstClass.courseCode} (
+                    {liveStatus.nextTeachingDay.firstClass.room})
+                  </span>
+                </p>
+              </>
+            ) : (
+              <h2 className="mt-2 text-lg font-bold sm:text-xl">No live class running right now</h2>
+            )}
           </div>
 
           <div className="rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-right font-mono text-xs">
@@ -208,6 +332,47 @@ export function TodayTab() {
           </div>
         </div>
       </div>
+
+      {/* End-of-day Maintenance Card when today's timing is over */}
+      {liveStatus.dayCompleted && todaySchedule.classes.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div>
+              <div className="font-bold text-[var(--text-primary)]">
+                Today ({todayIso}) timing is over — keep your record up to date
+              </div>
+              <p className="text-[var(--text-secondary)]">
+                {todayUnmarkedClasses.length > 0
+                  ? `${todayUnmarkedClasses.length} class(es) from today are not yet marked or synced. Confirm them or mark absent periods to keep your percentage exact.`
+                  : todayConfirmNote ??
+                    "Today's classes are synced/marked. Showing tomorrow's upcoming classes below."}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {todayUnmarkedClasses.length > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllTodayPresent}
+                className="min-h-[40px] rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white"
+              >
+                Mark Today Present
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setManualDateSelected(true);
+                setSelectedDate(todayIso);
+              }}
+              className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 font-semibold text-[var(--text-primary)]"
+            >
+              Review Today ({todayIso})
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Evening-before alert preview */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 shadow-sm">
@@ -234,23 +399,52 @@ export function TodayTab() {
 
       {/* Date switcher + Free slots */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 shadow-sm">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs font-semibold text-[var(--text-secondary)]">
-            View Date (IST):
+            Schedule (IST):
             <input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                setManualDateSelected(true);
+                setSelectedDate(e.target.value);
+              }}
               className="ml-2 min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
             />
           </label>
           <button
             type="button"
-            onClick={() => setSelectedDate(todayIso)}
-            className="min-h-[40px] rounded-lg bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+            onClick={() => {
+              setManualDateSelected(true);
+              setSelectedDate(todayIso);
+            }}
+            className={`min-h-[40px] rounded-lg px-2.5 text-xs font-semibold ${
+              selectedDate === todayIso
+                ? "bg-[#a4123f] text-white"
+                : "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+            }`}
           >
-            Today
+            Today{liveStatus.dayCompleted ? " (Over)" : ""}
           </button>
+          {liveStatus.nextTeachingDay && (
+            <button
+              type="button"
+              onClick={() => {
+                setManualDateSelected(true);
+                setSelectedDate(liveStatus.nextTeachingDay!.date);
+              }}
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ${
+                showingTomorrowAuto || selectedDate === liveStatus.nextTeachingDay.date
+                  ? "bg-sky-600 text-white"
+                  : "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+              }`}
+            >
+              <CalendarArrowUp className="h-3.5 w-3.5" />
+              <span>
+                Next ({liveStatus.nextTeachingDay.weekday} {liveStatus.nextTeachingDay.date.slice(5)})
+              </span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -376,7 +570,17 @@ export function TodayTab() {
                     <div className="flex flex-col items-end gap-1">
                       <RiskBadge level={ev.riskLevel} label={ev.riskLabel} compact />
                       <span className="font-mono text-xs font-semibold text-[var(--text-secondary)]">
-                        Worst: {ev.worstCase.displayPercent}
+                        Worst: {ev.worstCase.displayPercent} ({ev.worstCase.attended}/
+                        {ev.worstCase.conducted})
+                      </span>
+                      <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                        {ev.riskLevel === "safe"
+                          ? `${ev.canMissNow} skip(s) left`
+                          : ev.riskLevel === "risk"
+                          ? `Need ${ev.needFor80} for 80%`
+                          : ev.riskLevel === "very_risky"
+                          ? `Need ${ev.needFor75} for 75%`
+                          : "No portal data"}
                       </span>
                     </div>
                   )}
