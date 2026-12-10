@@ -47,5 +47,14 @@ test.describe("Amrita CCE Sem IV PWA — End-to-End Flow", () => {
     await expect(page.getByText("I couldn't find that in the college documents.")).toBeVisible({
       timeout: 10000,
     });
+
+    // 7. Guide Video modal & Profile Log Out
+    await page.getByRole("button", { name: "Watch How-To Walkthrough Video" }).click();
+    await expect(page.getByText(/Complete Walkthrough Video — Amrita CCE Sem IV/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close video guide" }).click();
+
+    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Profile" }).click();
+    await page.getByRole("button", { name: /Log Out \(Switch Student\)/i }).click();
+    await expect(page.getByText("II Year B.Tech CCE (Sem IV) Setup")).toBeVisible();
   });
 });

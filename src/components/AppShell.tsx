@@ -8,7 +8,9 @@ import {
   Clock,
   Cloud,
   Cpu,
+  LogOut,
   Moon,
+  PlayCircle,
   Sun,
   User,
   WifiOff,
@@ -20,6 +22,7 @@ import { DisclaimerModal } from "@/components/DisclaimerModal";
 import { OnboardingWizard } from "@/components/OnboardingWizard";
 import { ProfileTab } from "@/components/ProfileTab";
 import { TodayTab } from "@/components/TodayTab";
+import { VideoGuideModal } from "@/components/VideoGuideModal";
 import { DEPARTMENT_METADATA, DISCLAIMER_TEXT } from "@/lib/seed/cce-sem4";
 import { maskEmail } from "@/lib/security";
 import { useAppStore } from "@/lib/store/app-store";
@@ -46,9 +49,11 @@ export function AppShell() {
     applyExtensionSync,
     dismissExtensionSync,
     toggleTheme,
+    logOut,
   } = useAppStore();
   const [activeTab, setActiveTab] = useState<TabKey>("today");
   const [editingOnboarding, setEditingOnboarding] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const cloudEnabled = isSupabaseConfigured();
 
@@ -75,6 +80,7 @@ export function AppShell() {
   return (
     <div className="depth-stage min-h-screen pb-24 sm:pb-10">
       <DisclaimerModal />
+      <VideoGuideModal open={videoOpen} onClose={() => setVideoOpen(false)} />
 
       {/* Top Amrita ECE / CCE Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/85 shadow-sm backdrop-blur-xl">
@@ -149,6 +155,27 @@ export function AppShell() {
                 className="hidden rounded-full bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-700 dark:text-red-300 sm:inline-flex"
               >
                 {riskCount} RISK
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setVideoOpen(true)}
+              aria-label="Watch How-To Walkthrough Video"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#a4123f]/50"
+            >
+              <PlayCircle className="h-4 w-4 text-[#a4123f]" />
+              <span className="hidden sm:inline">Guide Video</span>
+            </button>
+            {!showOnboarding && (
+              <button
+                type="button"
+                onClick={() => void logOut()}
+                aria-label="Log Out"
+                title="Log Out & Switch Student"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-red-500/40"
+              >
+                <LogOut className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                <span className="hidden md:inline">Log Out</span>
               </button>
             )}
             <button

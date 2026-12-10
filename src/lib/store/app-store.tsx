@@ -95,7 +95,7 @@ function createDefaultState(): PersistedAppState {
       },
     ],
     auditLog: [],
-    theme: "dark",
+    theme: "light",
     alertsEnabled: false,
   };
 }
@@ -142,6 +142,7 @@ interface AppContextValue {
   applyExtensionSync: (groupOverride?: LabGroup) => { matched: number; coursesCount: number };
   dismissExtensionSync: () => void;
   loadSampleStarterData: (group?: LabGroup) => void;
+  logOut: () => Promise<void>;
   deleteMyAccount: () => Promise<void>;
 }
 
@@ -662,6 +663,37 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         },
         baselines,
         records: [],
+      }));
+    },
+
+    async logOut() {
+      const supabase = createBrowserSupabaseClient();
+      if (supabase) {
+        try {
+          await supabase.auth.signOut();
+        } catch {
+          // ignore
+        }
+      }
+      setState((prev) => ({
+        ...prev,
+        profile: {
+          ...prev.profile,
+          name: "",
+          rollNo: "",
+          collegeEmail: "",
+          onboardingCompleted: false,
+        },
+        auditLog: [
+          ...prev.auditLog,
+          {
+            id: `audit-${Date.now()}`,
+            actor: "Student",
+            action: "log_out",
+            detail: "Signed out of active session",
+            timestamp: new Date().toISOString(),
+          },
+        ],
       }));
     },
 

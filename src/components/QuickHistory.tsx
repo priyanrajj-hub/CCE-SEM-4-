@@ -205,16 +205,16 @@ export function QuickHistory({
 
   return (
     <div className="space-y-3 rounded-2xl border border-sky-500/30 bg-[var(--bg-card)] p-4 text-xs shadow-sm">
-      <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+      <details open className="rounded-xl border border-[#a4123f]/25 bg-[var(--bg-elevated)] p-3.5 text-xs">
         <summary className="min-h-[32px] cursor-pointer font-bold text-[var(--text-primary)]">
           Import directly from your logged-in students.amrita.edu tab
         </summary>
         <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-          <strong>Fastest way:</strong> Open{" "}
-          <strong>Class Attendance</strong> on <code className="font-mono">students.amrita.edu</code>, press{" "}
-          <kbd className="rounded border px-1">Ctrl+A</kbd> then{" "}
-          <kbd className="rounded border px-1">Ctrl+C</kbd>, and paste the whole page below — OR use
-          the bookmarklet/extension for day-by-day <code className="font-mono">AMR1</code> marks.
+          <strong>3-Step Sync:</strong> 1. Click <strong>Open portal</strong> and sign in to Amrita ·
+          2. Press <kbd className="rounded border px-1 font-mono">Ctrl+A</kbd> then{" "}
+          <kbd className="rounded border px-1 font-mono">Ctrl+C</kbd> on Class Attendance · 3. Paste
+          into the box below and tap <strong>Import &amp; Fill</strong>. (Or use the bookmarklet for{" "}
+          <code className="font-mono">AMR1</code> marks.)
         </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <button

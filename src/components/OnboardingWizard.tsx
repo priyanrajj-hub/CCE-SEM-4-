@@ -11,10 +11,12 @@ import {
   Grid,
   Layers,
   Mail,
+  PlayCircle,
   Sparkles,
   Upload,
 } from "lucide-react";
 import { QuickHistory } from "@/components/QuickHistory";
+import { VideoGuideModal } from "@/components/VideoGuideModal";
 import { CircuitOrb3D } from "@/components/ui3d/CircuitOrb3D";
 import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
 import { celebrate } from "@/lib/ui/celebrate";
@@ -61,6 +63,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
   const [asOfDate, setAsOfDate] = useState(toIstDateString());
   const [asOfPeriod, setAsOfPeriod] = useState<number>(7);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
 
   const [courseInputs, setCourseInputs] = useState<Record<string, CourseInputState>>(() => {
     const initial: Record<string, CourseInputState> = {};
@@ -206,39 +209,45 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <Tilt3DCard intensity={4} className="overflow-hidden rounded-3xl shadow-2xl">
-        <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-slate-950 p-5 text-white sm:p-7">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <VideoGuideModal open={videoOpen} onClose={() => setVideoOpen(false)} />
+      <Tilt3DCard intensity={3} className="overflow-hidden rounded-3xl shadow-lg">
+        <div className="relative overflow-hidden rounded-3xl border border-[#a4123f]/25 bg-[#6b0b28] p-5 text-white sm:p-6">
           <img
             src="/images/amrita-chennai-campus.jpg"
-            alt="Amrita Vishwa Vidyapeetham Chennai Campus at dusk"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
+            alt="Amrita Vishwa Vidyapeetham Chennai Campus"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#580820]/95 via-[#7d0d2f]/80 to-slate-950/85"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#640924]/95 via-[#880e34]/85 to-[#2b0918]/85"
           />
           <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="max-w-xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-black/30 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-sky-300 backdrop-blur-sm">
-                <span>Amrita Chennai · Vengal · ECE / CCE</span>
+            <div className="max-w-lg">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-black/25 px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-200">
+                <span>Amrita School of Engineering · Chennai</span>
               </div>
-              <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-amber-300">
-                Amrita School of Engineering · ECE / CCE
-              </p>
-              <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h1 className="mt-2 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
                 II Year B.Tech CCE (Sem IV) Setup
               </h1>
-              <p className="mt-1.5 text-xs text-rose-100/90 sm:text-sm">
-                Step {step} of 2 · Configure your ML Lab batch &amp; portal baseline counts
-              </p>
-              <p className="mt-2 text-[11px] italic text-amber-200/90">
-                &ldquo;Śraddhāvān Labhate Jñānam&rdquo; — Consistency turns 75% rules into an effortless 80%+ buffer.
+              <p className="mt-1 text-xs text-rose-100/90">
+                Step {step} of 2 ·{" "}
+                {step === 1
+                  ? "Pick your lab batch & enter your student details"
+                  : "Paste your attendance straight from students.amrita.edu"}
               </p>
             </div>
 
-            <div className="flex flex-col items-center gap-2 sm:items-end">
-              <CircuitOrb3D size={92} className="hidden sm:block" />
+            <div className="flex flex-wrap items-center gap-2">
+              <CircuitOrb3D size={64} className="hidden md:block" />
+              <button
+                type="button"
+                onClick={() => setVideoOpen(true)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/30 bg-black/25 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-black/40"
+              >
+                <PlayCircle className="h-4 w-4 text-amber-300" />
+                <span>How-To Video</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -246,7 +255,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                   loadSampleStarterData(labGroup);
                   onDone?.();
                 }}
-                className="btn-3d inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-[#a4123f] px-4 py-2 text-xs font-bold text-white"
+                className="btn-3d inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/25 bg-[#a4123f] px-3.5 py-2 text-xs font-bold text-white"
               >
                 <Sparkles className="h-4 w-4 text-amber-300" />
                 <span>Load Sample Sem IV Data</span>
@@ -256,72 +265,8 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
         </div>
       </Tilt3DCard>
 
-      {step === 1 && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
-            <div className="relative h-24 overflow-hidden">
-              <img
-                src="/images/amrita-chennai-campus.jpg"
-                alt="Amrita Chennai Campus"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <span className="absolute bottom-2 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                Chennai Campus · AB-005
-              </span>
-            </div>
-            <div className="p-3 text-xs">
-              <div className="font-bold text-[var(--text-primary)]">90-Day Sem IV Calendar</div>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                CD01–CD90 schedule, Saturday Friday-TT swap &amp; exam countdowns.
-              </p>
-            </div>
-          </Tilt3DCard>
-
-          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
-            <div className="relative h-24 overflow-hidden">
-              <img
-                src="/images/cce-3d-chip.jpg"
-                alt="3D CCE Microchip Core"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <span className="absolute bottom-2 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300">
-                3D Signal Shield · R.12
-              </span>
-            </div>
-            <div className="p-3 text-xs">
-              <div className="font-bold text-[var(--text-primary)]">80% Safety Target</div>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Deterministic math tracks Confirmed, Expected &amp; Worst Case skips.
-              </p>
-            </div>
-          </Tilt3DCard>
-
-          <Tilt3DCard className="card-3d overflow-hidden rounded-2xl">
-            <div className="relative h-24 overflow-hidden">
-              <img
-                src="/images/ece-lab-bench.jpg"
-                alt="ECE & ML Lab Workstation"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <span className="absolute bottom-2 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                SINE · CNET · ASTRA Labs
-              </span>
-            </div>
-            <div className="p-3 text-xs">
-              <div className="font-bold text-[var(--text-primary)]">Grounded RAG Copilot</div>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Zero hallucinations: cites official PDF page + tested TypeScript outputs.
-              </p>
-            </div>
-          </Tilt3DCard>
-        </div>
-      )}
-
       {step === 1 ? (
-        <div className="card-3d space-y-5 rounded-3xl p-5">
+        <div className="card-3d space-y-5 rounded-3xl p-5 sm:p-6">
           {pendingExtensionSync && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3.5 text-xs">
               <div>
@@ -348,42 +293,6 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
             </div>
           )}
 
-          {/* Direct College Email + Amrita Portal Redirect */}
-          <div className="space-y-2.5 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
-            <h2 className="text-sm font-bold text-[var(--text-primary)]">
-              Connect Amrita Email &amp; Auto-Collect Your Attendance
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Sign in with your college email, open your Amrita Class Attendance portal tab, and use
-              the zero-password <strong>amrita-sync</strong> browser extension (or bookmarklet) to
-              auto-collect only your own class marks up to today.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href="https://students.amrita.edu/client/class-attendance?academic_term_id=16"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white"
-              >
-                <span>Open Amrita Attendance Portal</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href="/amrita-sync-extension.zip"
-                download="amrita-sync-extension.zip"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)]"
-              >
-                <Download className="h-3.5 w-3.5 text-[#a4123f]" />
-                <span>Download Sync Extension (.zip)</span>
-              </a>
-            </div>
-            <p className="text-[11px] text-[var(--text-secondary)]">
-              Extension install: unzip → open <code className="font-mono">chrome://extensions</code>{" "}
-              (or <code className="font-mono">edge://extensions</code>) → enable Developer Mode →{" "}
-              <strong>Load unpacked</strong> → open your Amrita portal months, then return here.
-            </p>
-          </div>
-
           <div>
             <h2 className="text-base font-bold text-[var(--text-primary)]">
               1. Which ML Lab batch (23CCE285) are you in?
@@ -402,7 +311,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                     className={`min-h-[68px] rounded-xl border p-4 text-left transition ${
                       active
                         ? "border-[#a4123f] bg-[#a4123f]/10 ring-2 ring-[#a4123f]/40"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-sky-500/40"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[#a4123f]/40"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -445,7 +354,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
             </label>
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1">
-                <Mail className="h-3.5 w-3.5 text-sky-500" /> Amrita Email (optional)
+                <Mail className="h-3.5 w-3.5 text-[#a4123f]" /> Amrita Email (optional)
               </span>
               <input
                 type="email"
@@ -475,6 +384,36 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
               )}
             </label>
           </div>
+
+          <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs">
+            <summary className="cursor-pointer font-semibold text-[var(--text-primary)]">
+              Optional: Open Amrita Portal now or install Chrome Auto-Sync Extension (.zip)
+            </summary>
+            <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+              Step 2 supports direct <strong>Ctrl+A → Ctrl+C → Paste</strong> from{" "}
+              <code className="font-mono">students.amrita.edu</code> with zero extensions needed, or
+              you can install the zero-password extension below.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <a
+                href="https://students.amrita.edu/client/class-attendance?academic_term_id=16"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white"
+              >
+                <span>Open Amrita Attendance Portal</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="/amrita-sync-extension.zip"
+                download="amrita-sync-extension.zip"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#a4123f]" />
+                <span>Download Sync Extension (.zip)</span>
+              </a>
+            </div>
+          </details>
 
           <button
             type="button"

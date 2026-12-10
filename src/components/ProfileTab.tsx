@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  LogOut,
   Mail,
   Moon,
   RefreshCw,
@@ -37,6 +38,7 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
     toggleShareOptIn,
     requestConnection,
     respondConnection,
+    logOut,
     deleteMyAccount,
   } = useAppStore();
 
@@ -167,6 +169,14 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
             >
               <RefreshCw className="h-4 w-4" />
               <span>Edit Baselines</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void logOut()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-rose-500/40"
+            >
+              <LogOut className="h-4 w-4 text-[#a4123f]" />
+              <span>Log Out</span>
             </button>
           </div>
         </div>
@@ -375,7 +385,15 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
           </button>
         </div>
 
-        <div className="border-t border-[var(--border-subtle)] pt-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-3">
+          <button
+            type="button"
+            onClick={() => void logOut()}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[#a4123f]/40"
+          >
+            <LogOut className="h-4 w-4 text-[#a4123f]" /> Log Out (Switch Student)
+          </button>
+
           {!confirmDelete ? (
             <button
               type="button"
