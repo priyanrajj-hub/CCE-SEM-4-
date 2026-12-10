@@ -96,7 +96,13 @@ export function AppShell() {
                 title="Storage & College Email Sign-In"
               >
                 <Cloud className="h-3 w-3 text-sky-500" />
-                <span>{cloudEnabled ? "Cloud Sync" : "Local Mode"}</span>
+                <span>
+                  {state.profile.collegeEmail
+                    ? state.profile.collegeEmail.split("@")[0]
+                    : cloudEnabled
+                    ? "Connect Email"
+                    : "Local Mode"}
+                </span>
                 <span>·</span>
                 <span>
                   {lastSyncedAt
@@ -183,6 +189,21 @@ export function AppShell() {
           <OnboardingWizard onDone={() => setEditingOnboarding(false)} />
         ) : (
           <>
+            {!state.profile.collegeEmail && activeTab !== "profile" && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs">
+                <span className="text-[var(--text-primary)]">
+                  Connect your <strong>@ch.students.amrita.edu</strong> email to link and sync only
+                  your own class attendance data.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("profile")}
+                  className="min-h-[36px] rounded-xl bg-sky-600 px-3 py-1 font-bold text-white"
+                >
+                  Connect Email
+                </button>
+              </div>
+            )}
             {activeTab === "today" && <TodayTab />}
             {activeTab === "attendance" && <AttendanceTab />}
             {activeTab === "calendar" && <CalendarTab />}

@@ -30,13 +30,14 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
     evaluations,
     toggleTheme,
     setLabGroup,
+    updateProfileFields,
     toggleShareOptIn,
     requestConnection,
     respondConnection,
     deleteMyAccount,
   } = useAppStore();
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(state.profile.collegeEmail ?? "");
   const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [peerName, setPeerName] = useState("");
   const [peerEmail, setPeerEmail] = useState("");
@@ -53,10 +54,16 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
       setAuthMsg(check.reason ?? "Please use your Amrita college email.");
       return;
     }
+    updateProfileFields({
+      collegeEmail: check.normalizedEmail,
+      ...(check.inferredRollHint && !state.profile.rollNo
+        ? { rollNo: check.inferredRollHint }
+        : {}),
+    });
     const supabase = createBrowserSupabaseClient();
     if (!supabase) {
       setAuthMsg(
-        `Verified ${check.inferredCampus} email format (${check.normalizedEmail}). Add Supabase keys in .env.local to send magic links & sync across devices.`
+        `Connected ${check.inferredCampus} email (${check.normalizedEmail}) locally — attendance stays private to this account. Add Supabase keys to sync across devices.`
       );
       return;
     }

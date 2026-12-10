@@ -224,6 +224,7 @@ export interface StudentProfile {
   id: string;
   name: string;
   rollNo: string;
+  collegeEmail?: string;
   labGroup: LabGroup | null;
   shareOptIn: boolean;
   isClassRep: boolean;

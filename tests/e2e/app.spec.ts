@@ -26,6 +26,7 @@ test.describe("Amrita CCE Sem IV PWA — End-to-End Flow", () => {
     await expect(page.getByText(/What-If Absence Simulator/i)).toBeVisible();
     await page.getByRole("button", { name: /Fill Past Classes/i }).click();
     await expect(page.getByText(/Fill Past Classes \(18 Nov 2026/i)).toBeVisible();
+    await expect(page.getByText(/Import directly from your logged-in students.amrita.edu tab/i)).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
 
     // 5. Calendar tab: Weekly Timetable Matrix + 25 Dec holiday -> "No classes"

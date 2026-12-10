@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Clock, HelpCircle, X } from "lucide-react";
+import { Check, Clock, Copy, ExternalLink, HelpCircle, X } from "lucide-react";
 import { classifyRisk, formatFloorPercent } from "@/lib/attendance/engine";
 import {
   countsFromHistory,
@@ -9,6 +9,7 @@ import {
   type HistorySlot,
   type Mark,
 } from "@/lib/attendance/history";
+import { BOOKMARKLET, marksFromPortal } from "@/lib/attendance/portal-grab";
 import { CALENDAR_BY_DATE, COURSE_MAP, toIstDateString } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
 import { getDaySchedule } from "@/lib/timetable/schedule";
@@ -34,6 +35,8 @@ export function QuickHistory({
   const [upto, setUpto] = useState(toIstDateString());
   const [marks, setMarks] = useState<Record<string, Mark>>({});
   const [confirming, setConfirming] = useState(false);
+  const [paste, setPaste] = useState("");
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     try {
@@ -84,6 +87,17 @@ export function QuickHistory({
   const setDay = (slots: HistorySlot[], m: Mark) =>
     update(Object.fromEntries(slots.map((s) => [slotKey(s), m])));
 
+  function importPortal() {
+    const r = marksFromPortal(paste, allSlots);
+    if (r.matched === 0) {
+      setNote("Nothing matched your timetable. Check the pasted AMR1 code and your lab group.");
+      return;
+    }
+    update(r.marks);
+    setPaste("");
+    setNote(`${r.matched} classes filled from the portal. Review the grid below, then save.`);
+  }
+
   function handleSave() {
     if (livePreviewRows.length === 0) return;
     if (compactConfirm) {
@@ -102,6 +116,61 @@ export function QuickHistory({
 
   return (
     <div className="space-y-3 rounded-2xl border border-sky-500/30 bg-[var(--bg-card)] p-4 text-xs shadow-sm">
+      <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+        <summary className="min-h-[32px] cursor-pointer font-bold text-[var(--text-primary)]">
+          Import directly from your logged-in students.amrita.edu tab
+        </summary>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          1. Copy the bookmarklet code below and save it as a browser bookmark&apos;s URL. · 2. Open{" "}
+          <strong>Class Attendance</strong> in the portal, pick a month, and click the bookmark. · 3.
+          Paste the generated <code className="font-mono">AMR1 ...</code> text below. Reads only
+          green/red class boxes locally; your password never touches this app.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 font-bold text-[var(--text-primary)]"
+            onClick={() =>
+              navigator.clipboard
+                ?.writeText(BOOKMARKLET)
+                .then(() => setNote("Bookmarklet code copied — save it as a bookmark URL."))
+                .catch(() => setNote("Could not access clipboard; copy manually if blocked."))
+            }
+          >
+            <Copy className="h-3.5 w-3.5 text-sky-500" />
+            <span>Copy button code</span>
+          </button>
+          <a
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-sky-600 px-3 font-bold text-white"
+            href="https://students.amrita.edu/client/class-attendance?academic_term_id=16"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span>Open portal</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+        <textarea
+          rows={2}
+          value={paste}
+          onChange={(e) => setPaste(e.target.value)}
+          placeholder="AMR1 2026-12-04#1=A 2026-12-04#5=P ..."
+          className="mt-2 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-2 font-mono text-[11px] text-[var(--text-primary)]"
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={importPortal}
+            className="min-h-[42px] rounded-xl bg-[#a4123f] px-4 font-bold text-white"
+          >
+            Fill grid
+          </button>
+          <p role="status" className="text-[11px] font-medium text-sky-600 dark:text-sky-300">
+            {note}
+          </p>
+        </div>
+      </details>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-[var(--text-primary)]">

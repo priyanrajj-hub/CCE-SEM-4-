@@ -29,7 +29,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
   const [labGroup, setLabGroup] = useState<LabGroup>(state.profile.labGroup ?? "A");
   const [name, setName] = useState(state.profile.name);
   const [rollNo, setRollNo] = useState(state.profile.rollNo);
-  const [collegeEmail, setCollegeEmail] = useState("");
+  const [collegeEmail, setCollegeEmail] = useState(state.profile.collegeEmail ?? "");
   const [emailCheckNote, setEmailCheckNote] = useState<string | null>(null);
   const [entryMode, setEntryMode] = useState<"history" | "counts" | "grid" | "paste">("history");
   const [asOfDate, setAsOfDate] = useState(toIstDateString());
@@ -112,6 +112,9 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
         };
       });
       completeOnboarding({ labGroup, name, rollNo, baselines, extraRecords });
+      if (collegeEmail.trim()) {
+        updateProfileFields({ collegeEmail: collegeEmail.trim().toLowerCase() });
+      }
       onDone?.();
       return;
     }
@@ -154,6 +157,9 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
     }
 
     completeOnboarding({ labGroup, name, rollNo, baselines });
+    if (collegeEmail.trim()) {
+      updateProfileFields({ collegeEmail: collegeEmail.trim().toLowerCase() });
+    }
     onDone?.();
   }
 
@@ -389,6 +395,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                   labGroup,
                   name: name.trim(),
                   rollNo: rollNo.trim().toUpperCase(),
+                  collegeEmail: collegeEmail.trim().toLowerCase(),
                   onboardingCompleted: true,
                 });
                 onDone?.();

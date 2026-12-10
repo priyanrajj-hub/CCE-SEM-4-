@@ -59,6 +59,7 @@ function createDefaultState(): PersistedAppState {
       id: "local-student",
       name: "",
       rollNo: "",
+      collegeEmail: "",
       labGroup: null,
       shareOptIn: false,
       isClassRep: false,
