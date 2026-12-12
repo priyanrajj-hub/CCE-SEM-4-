@@ -1,5 +1,12 @@
-const CACHE_NAME = "cce-sem4-offline-v1";
-const APP_SHELL = ["/", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "cce-sem4-offline-v2";
+const APP_SHELL = [
+  "/",
+  "/manifest.json",
+  "/icon.svg",
+  "/images/amrita-chennai-campus.jpg",
+  "/images/ece-lab-bench.jpg",
+  "/images/cce-3d-chip.jpg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

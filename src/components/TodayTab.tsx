@@ -6,9 +6,12 @@ import {
   Bell,
   CalendarArrowUp,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   MapPin,
   Radio,
+  RotateCcw,
   Sparkles,
   UserCheck,
 } from "lucide-react";
@@ -37,6 +40,13 @@ function formatDurationMinutes(mins: number): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   return `${h}h ${m}m`;
+}
+
+function shiftIsoDate(dateIso: string, deltaDays: number): string {
+  const dt = new Date(`${dateIso}T12:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return dateIso;
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
 }
 
 export function TodayTab() {
@@ -254,29 +264,40 @@ export function TodayTab() {
     selectedDate === liveStatus.nextTeachingDay.date;
 
   const safeCount = evaluations.filter((e) => e.riskLevel === "safe").length;
+  const activeHeroCourse = liveStatus.currentClass ?? liveStatus.nextClass;
+  const activeHeroEval = activeHeroCourse ? evalByCode.get(activeHeroCourse.courseCode) : undefined;
+  const currentProgressPct = useMemo(() => {
+    if (!liveStatus.currentClass || liveStatus.minutesRemaining === null) return null;
+    const [sh, sm] = liveStatus.currentClass.startTime.split(":").map(Number);
+    const [eh, em] = liveStatus.currentClass.endTime.split(":").map(Number);
+    const total = eh * 60 + em - (sh * 60 + sm);
+    if (total <= 0) return null;
+    const elapsed = Math.max(0, total - liveStatus.minutesRemaining);
+    return Math.min(100, Math.max(4, Math.round((elapsed / total) * 100)));
+  }, [liveStatus.currentClass, liveStatus.minutesRemaining]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5 sm:space-y-4">
       {/* Live Campus Telemetry Split Hero */}
-      <div className="card-3d overflow-hidden rounded-3xl">
+      <div className="card-3d overflow-hidden rounded-2xl sm:rounded-3xl">
         <div className="grid items-stretch md:grid-cols-12">
           <div className="flex flex-col justify-between bg-gradient-to-br from-[#7d0d2f] via-[#a4123f] to-[#580820] p-4 text-white sm:p-6 md:col-span-8">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3 py-1 font-mono text-[11px] text-amber-200 backdrop-blur-sm">
-                  <Radio className="h-3.5 w-3.5 animate-pulse" />
-                  <span>
-                    {liveIstClock} IST · Group {activeGroup} ·{" "}
+                <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-white/25 bg-black/25 px-2.5 py-1 font-mono text-[10px] leading-snug text-amber-200 backdrop-blur-sm sm:rounded-full sm:px-3 sm:text-[11px]">
+                  <Radio className="h-3.5 w-3.5 shrink-0 animate-pulse" />
+                  <span className="truncate">
+                    {liveIstClock} IST · Grp {activeGroup} ·{" "}
                     {schedule.calendarDay?.cdCode ?? schedule.calendarDay?.dayType ?? "Sem IV"}
                   </span>
                 </div>
 
                 {liveStatus.currentClass ? (
                   <>
-                    <h2 className="mt-2.5 font-display text-lg font-extrabold sm:text-2xl">
+                    <h2 className="mt-2.5 font-display text-base font-extrabold leading-snug sm:text-2xl">
                       Now: {liveStatus.currentClass.courseCode} {liveStatus.currentClass.courseTitle}
                     </h2>
-                    <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/95">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-rose-100/95">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-amber-300" />
                         {liveStatus.minutesRemaining} min left (ends {liveStatus.currentClass.endTime} IST)
@@ -286,13 +307,23 @@ export function TodayTab() {
                         {liveStatus.currentClass.room}
                       </span>
                     </p>
+                    {currentProgressPct !== null && (
+                      <div className="mt-2.5 max-w-sm">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+                          <div
+                            className="h-full rounded-full bg-amber-300 transition-all duration-500"
+                            style={{ width: `${currentProgressPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </>
                 ) : liveStatus.nextClass ? (
                   <>
-                    <h2 className="mt-2.5 font-display text-lg font-extrabold sm:text-2xl">
+                    <h2 className="mt-2.5 font-display text-base font-extrabold leading-snug sm:text-2xl">
                       Next Today: {liveStatus.nextClass.courseCode} {liveStatus.nextClass.courseTitle}
                     </h2>
-                    <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/95">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-rose-100/95">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-amber-300" />
                         Starts in {formatDurationMinutes(liveStatus.minutesUntilNext ?? 0)} (
@@ -306,11 +337,11 @@ export function TodayTab() {
                   </>
                 ) : liveStatus.dayCompleted && liveStatus.nextTeachingDay?.firstClass ? (
                   <>
-                    <h2 className="mt-2.5 font-display text-lg font-extrabold sm:text-2xl">
+                    <h2 className="mt-2.5 font-display text-base font-extrabold leading-snug sm:text-2xl">
                       Today&apos;s classes are over — Next: {liveStatus.nextTeachingDay.weekday},{" "}
                       {liveStatus.nextTeachingDay.date} ({liveStatus.nextTeachingDay.cdCode ?? "Next"})
                     </h2>
-                    <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-rose-100/95">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-rose-100/95">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-amber-300" />
                         {liveStatus.lastClassEndTime
@@ -328,25 +359,48 @@ export function TodayTab() {
                     </p>
                   </>
                 ) : (
-                  <h2 className="mt-2.5 font-display text-lg font-extrabold sm:text-2xl">
+                  <h2 className="mt-2.5 font-display text-base font-extrabold sm:text-2xl">
                     No live class running right now
                   </h2>
                 )}
+
+                {activeHeroEval && (
+                  <div className="mt-2.5 inline-flex flex-wrap items-center gap-2 rounded-xl bg-black/20 px-2.5 py-1 font-mono text-[11px] text-rose-100">
+                    <span>Worst Case: {activeHeroEval.worstCase.displayPercent}</span>
+                    <span>·</span>
+                    <span className="text-amber-200">
+                      {activeHeroEval.riskLevel === "safe"
+                        ? `${activeHeroEval.canMissNow} skip(s) left`
+                        : activeHeroEval.riskLevel === "risk"
+                        ? `Need ${activeHeroEval.needFor80} for 80%`
+                        : activeHeroEval.riskLevel === "very_risky"
+                        ? `Need ${activeHeroEval.needFor75} for 75%`
+                        : "Portal 0/0"}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="rounded-2xl border border-white/20 bg-black/25 px-3.5 py-2.5 text-right font-mono text-xs">
-                <div className="text-[10px] uppercase text-amber-200">R.12.5 Finalisation</div>
-                <div className="text-base font-extrabold text-amber-300">
-                  {finalisation.daysRemaining >= 0
-                    ? `${finalisation.daysRemaining}d left`
-                    : "Finalised"}
+              <div className="flex items-center justify-between rounded-2xl border border-white/20 bg-black/25 px-3.5 py-2 font-mono text-xs sm:block sm:py-2.5 sm:text-right">
+                <div>
+                  <div className="text-[10px] uppercase text-amber-200">R.12.5 Finalisation</div>
+                  <div className="text-[10px] text-rose-100/85 sm:hidden">{finalisation.finalisationDate}</div>
                 </div>
-                <div className="text-[10px] text-rose-100/85">{finalisation.finalisationDate}</div>
+                <div className="text-right">
+                  <div className="text-sm font-extrabold text-amber-300 sm:text-base">
+                    {finalisation.daysRemaining >= 0
+                      ? `${finalisation.daysRemaining}d left`
+                      : "Finalised"}
+                  </div>
+                  <div className="hidden text-[10px] text-rose-100/85 sm:block">
+                    {finalisation.finalisationDate}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="relative min-h-[150px] overflow-hidden bg-slate-100 dark:bg-slate-900 md:col-span-4">
+          <div className="relative h-28 overflow-hidden bg-slate-100 dark:bg-slate-900 md:col-span-4 md:h-auto md:min-h-[150px]">
             <CampusPhoto
               src={AMRITA_MEDIA.campusCourtyard.src}
               fallback={AMRITA_MEDIA.campusCourtyard.fallback}
@@ -466,27 +520,49 @@ export function TodayTab() {
       </div>
 
       {/* Date switcher + Free slots */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs font-semibold text-[var(--text-secondary)]">
-            Schedule (IST):
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 shadow-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setManualDateSelected(true);
+                setSelectedDate((d) => shiftIsoDate(d, -1));
+              }}
+              aria-label="Previous day"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
             <input
               type="date"
+              aria-label="Schedule date (IST)"
               value={selectedDate}
               onChange={(e) => {
                 setManualDateSelected(true);
                 setSelectedDate(e.target.value);
               }}
-              className="ml-2 min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
+              className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-base text-[var(--text-primary)] sm:text-xs"
             />
-          </label>
+            <button
+              type="button"
+              onClick={() => {
+                setManualDateSelected(true);
+                setSelectedDate((d) => shiftIsoDate(d, 1));
+              }}
+              aria-label="Next day"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => {
               setManualDateSelected(true);
               setSelectedDate(todayIso);
             }}
-            className={`min-h-[40px] rounded-lg px-2.5 text-xs font-semibold ${
+            className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold ${
               selectedDate === todayIso
                 ? "bg-[#a4123f] text-white"
                 : "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
@@ -501,7 +577,7 @@ export function TodayTab() {
                 setManualDateSelected(true);
                 setSelectedDate(liveStatus.nextTeachingDay!.date);
               }}
-              className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ${
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 text-xs font-semibold ${
                 showingTomorrowAuto || selectedDate === liveStatus.nextTeachingDay.date
                   ? "bg-sky-600 text-white"
                   : "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
@@ -666,39 +742,60 @@ export function TodayTab() {
                 </div>
 
                 {/* One-tap Attendance Marks */}
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-3">
-                  <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
-                    <UserCheck className="h-3.5 w-3.5" />
-                    Mark:
-                  </span>
-                  {quickStatuses.map((qs) => {
-                    const active =
-                      currentMark === qs.key ||
-                      (qs.key === "present" && currentMark === "confirmed_present") ||
-                      (qs.key === "absent" && currentMark === "confirmed_absent");
-                    return (
+                <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1">
+                      <UserCheck className="h-3.5 w-3.5" />
+                      Tap to mark hour:
+                    </span>
+                    {rec && rec.status !== "unknown" && rec.source === "student" && (
                       <button
-                        key={qs.key}
                         type="button"
                         onClick={() =>
-                          handleMarkTap(selectedDate, cls.periodNo, cls.courseCode, qs.key)
+                          markClassStatus({
+                            date: selectedDate,
+                            periodNo: cls.periodNo,
+                            courseCode: cls.courseCode,
+                            status: "unknown",
+                          })
                         }
-                        className={`min-h-[42px] rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                          active
-                            ? qs.key === "present"
-                              ? "bg-emerald-600 text-white"
-                              : qs.key === "absent" || qs.key === "medical_leave"
-                              ? "bg-red-600 text-white"
-                              : qs.key === "od"
-                              ? "bg-amber-600 text-white"
-                              : "bg-slate-600 text-white"
-                            : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
+                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                       >
-                        {qs.label}
+                        <RotateCcw className="h-3 w-3" />
+                        <span>Clear</span>
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+                    {quickStatuses.map((qs) => {
+                      const active =
+                        currentMark === qs.key ||
+                        (qs.key === "present" && currentMark === "confirmed_present") ||
+                        (qs.key === "absent" && currentMark === "confirmed_absent");
+                      return (
+                        <button
+                          key={qs.key}
+                          type="button"
+                          onClick={() =>
+                            handleMarkTap(selectedDate, cls.periodNo, cls.courseCode, qs.key)
+                          }
+                          className={`min-h-[44px] rounded-xl px-1.5 py-1.5 text-[11px] font-bold transition active:scale-95 sm:px-3.5 sm:text-xs ${
+                            active
+                              ? qs.key === "present"
+                                ? "bg-emerald-600 text-white shadow-sm"
+                                : qs.key === "absent" || qs.key === "medical_leave"
+                                ? "bg-red-600 text-white shadow-sm"
+                                : qs.key === "od"
+                                ? "bg-amber-600 text-white shadow-sm"
+                                : "bg-slate-600 text-white shadow-sm"
+                              : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {qs.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             );

@@ -147,7 +147,7 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setRevealPii((v) => !v)}
@@ -212,13 +212,13 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
         <p className="text-xs text-[var(--text-secondary)]">
           Sign in with your Amrita college email (no portal password ever asked or stored).
         </p>
-        <form onSubmit={handleMagicLink} className="flex flex-wrap gap-2">
+        <form onSubmit={handleMagicLink} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@ch.students.amrita.edu"
-            className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-primary)]"
+            className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-base text-[var(--text-primary)] sm:text-xs"
           />
           <button
             type="submit"
@@ -364,25 +364,25 @@ export function ProfileTab({ onReopenOnboarding }: { onReopenOnboarding: () => v
         <h3 className="text-sm font-bold text-[var(--text-primary)]">
           Data Portability &amp; Account Deletion
         </h3>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold"
           >
             <Download className="h-4 w-4" /> Export Attendance CSV
           </button>
           <button
             type="button"
             onClick={handleExportIcs}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold"
           >
             <Download className="h-4 w-4" /> Export Timetable .ics
           </button>
           <button
             type="button"
             onClick={handleExportAllJson}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold"
           >
             <Download className="h-4 w-4" /> Export Full JSON
           </button>

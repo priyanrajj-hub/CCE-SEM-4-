@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Clock, Copy, ExternalLink, HelpCircle, X } from "lucide-react";
+import { Check, ClipboardPaste, Clock, Copy, ExternalLink, HelpCircle, X } from "lucide-react";
 import {
   classifyRisk,
   formatFloorPercent,
@@ -216,7 +216,25 @@ export function QuickHistory({
           into the box below and tap <strong>Import &amp; Fill</strong>. (Or use the bookmarklet for{" "}
           <code className="font-mono">AMR1</code> marks.)
         </p>
-        <div className="mt-2 flex flex-wrap gap-3">
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 font-bold text-[var(--text-primary)]"
+            onClick={() =>
+              navigator.clipboard
+                ?.readText()
+                .then((t) => {
+                  if (t) {
+                    setPaste(t);
+                    setNote("Pasted from clipboard — tap Import & Fill.");
+                  }
+                })
+                .catch(() => setNote("Clipboard read blocked; paste manually into the box."))
+            }
+          >
+            <ClipboardPaste className="h-3.5 w-3.5 text-emerald-500" />
+            <span>Paste</span>
+          </button>
           <button
             type="button"
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 font-bold text-[var(--text-primary)]"
@@ -321,7 +339,7 @@ export function QuickHistory({
       )}
 
       {/* Day-by-day grid */}
-      <div className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+      <div className="max-h-[55vh] space-y-2.5 overflow-y-auto overscroll-contain pr-1">
         {days.map(({ date, cdCode, slots }) => (
           <div
             key={date}
@@ -341,31 +359,31 @@ export function QuickHistory({
                   </span>
                 )}
               </div>
-              <div className="flex gap-2 text-[11px] font-semibold">
+              <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setDay(slots, "P")}
-                  className="rounded-md bg-emerald-600/15 px-2 py-1 text-emerald-700 dark:text-emerald-300"
+                  className="min-h-[34px] rounded-md bg-emerald-600/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300"
                 >
                   All Present
                 </button>
                 <button
                   type="button"
                   onClick={() => setDay(slots, "A")}
-                  className="rounded-md bg-red-600/15 px-2 py-1 text-red-700 dark:text-red-300"
+                  className="min-h-[34px] rounded-md bg-red-600/15 px-2.5 py-1 text-red-700 dark:text-red-300"
                 >
                   All Absent
                 </button>
                 <button
                   type="button"
                   onClick={() => setDay(slots, "U")}
-                  className="rounded-md bg-slate-500/15 px-2 py-1 text-[var(--text-secondary)]"
+                  className="min-h-[34px] rounded-md bg-slate-500/15 px-2.5 py-1 text-[var(--text-secondary)]"
                 >
                   Not Updated
                 </button>
               </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
               {slots.map((s) => {
                 const m = marks[slotKey(s)] ?? "P";
                 const course = COURSE_MAP[s.courseCode];
@@ -376,17 +394,17 @@ export function QuickHistory({
                     onClick={() => update({ [slotKey(s)]: NEXT[m] })}
                     aria-label={`${date} period ${s.periodNo} ${course?.title ?? s.courseCode} ${m}`}
                     title={`${course?.code} ${course?.title}`}
-                    className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-bold transition ${STYLE[m]}`}
+                    className={`inline-flex min-h-[44px] items-center justify-between gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-bold transition active:scale-95 sm:justify-start ${STYLE[m]}`}
                   >
-                    <span>
+                    <span className="truncate">
                       P{s.periodNo}·{course?.shortCode ?? s.courseCode}
                     </span>
                     {m === "P" ? (
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5 shrink-0" />
                     ) : m === "A" ? (
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-3.5 w-3.5 shrink-0" />
                     ) : (
-                      <HelpCircle className="h-3.5 w-3.5" />
+                      <HelpCircle className="h-3.5 w-3.5 shrink-0" />
                     )}
                   </button>
                 );

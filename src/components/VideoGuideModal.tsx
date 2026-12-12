@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, PlayCircle, Volume2, X } from "lucide-react";
 
 const CHAPTERS = [
@@ -26,6 +26,15 @@ export function VideoGuideModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [activeChapter, setActiveChapter] = useState(0);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   function jumpTo(index: number, seconds: number) {
@@ -41,9 +50,12 @@ export function VideoGuideModal({
       role="dialog"
       aria-modal="true"
       aria-label="How to use Amrita CCE Sem 4 Guide Video"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
     >
-      <div className="w-full max-w-4xl overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-2xl">
+      <div className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-2xl sm:rounded-3xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <PlayCircle className="h-5 w-5 text-[#a4123f]" />

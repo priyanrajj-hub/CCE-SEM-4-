@@ -15,12 +15,12 @@ export function DisclaimerModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="disclaimer-title"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-rose-500/30 bg-[var(--bg-card)] shadow-2xl">
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-rose-500/30 bg-[var(--bg-card)] shadow-2xl">
         <div className="circuit-hero px-5 py-4 text-white">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-sky-300">
             <Cpu className="h-4 w-4" />

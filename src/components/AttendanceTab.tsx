@@ -6,10 +6,15 @@ import {
   Calculator,
   CalendarCheck2,
   Check,
+  ChevronDown,
+  ChevronUp,
+  ClipboardPaste,
   Copy,
   Download,
   ExternalLink,
   FileSpreadsheet,
+  Filter,
+  HelpCircle,
   RefreshCw,
   ShieldAlert,
   Upload,
@@ -31,7 +36,23 @@ import {
 import { COURSE_MAP, toIstDateString } from "@/lib/seed/cce-sem4";
 import { useAppStore } from "@/lib/store/app-store";
 import { generateAttendanceCsv } from "@/lib/timetable/schedule";
-import type { AttendanceRecord } from "@/lib/types";
+import type { AttendanceRecord, RiskLevel } from "@/lib/types";
+
+function getUpcomingWeekdayIso(targetDay: number): string {
+  const todayIso = toIstDateString(new Date());
+  const dt = new Date(`${todayIso}T12:00:00+05:30`);
+  const day = dt.getUTCDay();
+  const delta = (targetDay - day + 7) % 7 || 7;
+  dt.setUTCDate(dt.getUTCDate() + delta);
+  return toIstDateString(dt);
+}
+
+function getTomorrowIso(): string {
+  const todayIso = toIstDateString(new Date());
+  const dt = new Date(`${todayIso}T12:00:00+05:30`);
+  dt.setUTCDate(dt.getUTCDate() + 1);
+  return toIstDateString(dt);
+}
 
 export function AttendanceTab() {
   const {
@@ -41,24 +62,20 @@ export function AttendanceTab() {
     lastSyncedAt,
     applyPortalImport,
     dismissDispute,
+    resolveAmbiguousCourse,
     saveMultipleRecords,
     updateProfileFields,
   } = useAppStore();
 
   // What-If Simulator State
-  const [simDates, setSimDates] = useState<string[]>(() => {
-    // Default to upcoming Friday in IST
-    const now = new Date();
-    const todayIso = toIstDateString(now);
-    const dt = new Date(`${todayIso}T12:00:00+05:30`);
-    const day = dt.getUTCDay();
-    const delta = (5 - day + 7) % 7 || 7;
-    dt.setUTCDate(dt.getUTCDate() + delta);
-    return [toIstDateString(dt)];
-  });
+  const [simDates, setSimDates] = useState<string[]>(() => [getUpcomingWeekdayIso(5)]);
   const [newSimDate, setNewSimDate] = useState("");
   const [showWhatIf, setShowWhatIf] = useState(true);
+  const [whatIfExpanded, setWhatIfExpanded] = useState(true);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
+  // Course filter by risk
+  const [riskFilter, setRiskFilter] = useState<RiskLevel | "all">("all");
 
   // Portal Import & QuickHistory Modal State
   const [showImport, setShowImport] = useState(false);
@@ -66,7 +83,12 @@ export function AttendanceTab() {
   const [pasteRaw, setPasteRaw] = useState("");
   const [importAsOfDate, setImportAsOfDate] = useState(toIstDateString());
   const [confirmMergeCodes, setConfirmMergeCodes] = useState<string[]>([]);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importNote, setImportNote] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Ambiguous course slot selection state: `${courseCode}#${date}#${periodNo}` -> "present" | "absent"
+  const [ambigSelections, setAmbigSelections] = useState<Record<string, "present" | "absent">>({});
 
   const simResult = useMemo(
     () =>
@@ -108,13 +130,58 @@ export function AttendanceTab() {
     setConfirmSaveOpen(false);
   }
 
-  function handleConfirmImport() {
-    if (!parsedImport || parsedImport.errors.length > 0) return;
-    const effectiveMerge =
-      confirmMergeCodes.length > 0 ? confirmMergeCodes : parsedImport.duplicateCourseCodes;
-    const merged = mergeDuplicatePortalRows(parsedImport.rows, effectiveMerge);
-    const effectiveGroup = parsedImport.detectedGroupHint ?? activeGroup;
-    const snapshotRows: PortalSnapshotRow[] = merged
+  async function handleConfirmImport() {
+    if (!pasteRaw.trim() || importBusy) return;
+    setImportNote(null);
+
+    let rowsToApply =
+      parsedImport && parsedImport.rows.length > 0 && parsedImport.errors.length === 0
+        ? mergeDuplicatePortalRows(
+            parsedImport.rows,
+            confirmMergeCodes.length > 0
+              ? confirmMergeCodes
+              : parsedImport.duplicateCourseCodes
+          )
+        : null;
+    let detectedName = parsedImport?.detectedStudentName;
+    let detectedGroup = parsedImport?.detectedGroupHint;
+
+    if (!rowsToApply) {
+      setImportBusy(true);
+      try {
+        const res = await fetch("/api/parse-portal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rawText: pasteRaw, asOfDate: importAsOfDate }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            rows?: ReturnType<typeof parsePortalPaste>["rows"];
+            detectedStudentName?: string;
+            detectedGroupHint?: "A" | "B";
+          };
+          if (data.rows && data.rows.length > 0) {
+            rowsToApply = data.rows;
+            detectedName = data.detectedStudentName ?? detectedName;
+            detectedGroup = data.detectedGroupHint ?? detectedGroup;
+          }
+        }
+      } catch {
+        // fall through to error message
+      } finally {
+        setImportBusy(false);
+      }
+    }
+
+    if (!rowsToApply || rowsToApply.length === 0) {
+      setImportNote(
+        parsedImport?.errors[0] ?? "Could not detect course attendance rows in pasted text."
+      );
+      return;
+    }
+
+    const effectiveGroup = detectedGroup ?? activeGroup;
+    const snapshotRows: PortalSnapshotRow[] = rowsToApply
       .filter((r) => r.courseCode !== null)
       .map((r) => {
         const eff = inferEffectiveAsOfFromPortalCounts(
@@ -133,16 +200,29 @@ export function AttendanceTab() {
           asOfPeriod: eff.asOfPeriod,
         };
       });
-    if (parsedImport.detectedStudentName && !state.profile.name) {
-      updateProfileFields({ name: parsedImport.detectedStudentName });
+    if (detectedName && !state.profile.name) {
+      updateProfileFields({ name: detectedName });
     }
-    if (parsedImport.detectedGroupHint) {
-      updateProfileFields({ labGroup: parsedImport.detectedGroupHint });
+    if (detectedGroup) {
+      updateProfileFields({ labGroup: detectedGroup });
     }
     applyPortalImport(snapshotRows);
     void celebrate();
     setShowImport(false);
     setPasteRaw("");
+    setImportNote(null);
+  }
+
+  async function handlePasteClipboard() {
+    try {
+      const txt = await navigator.clipboard?.readText();
+      if (txt) {
+        setPasteRaw(txt);
+        setImportNote("Pasted from clipboard — review preview below.");
+      }
+    } catch {
+      setImportNote("Clipboard read blocked by browser — tap inside the box and paste manually.");
+    }
   }
 
   function handleExportCsv() {
@@ -167,10 +247,18 @@ export function AttendanceTab() {
   const veryRiskyCourses = evaluations.filter((e) => e.riskLevel === "very_risky").length;
   const pendingPortalCourses = evaluations.filter((e) => e.riskLevel === "not_updated").length;
 
+  const filteredEvaluations = useMemo(
+    () =>
+      riskFilter === "all"
+        ? evaluations
+        : evaluations.filter((e) => e.riskLevel === riskFilter),
+    [evaluations, riskFilter]
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5 sm:space-y-4">
       {/* Header Toolbar */}
-      <div className="card-3d flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+      <div className="card-3d flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <div className="flex items-center gap-3">
           <CampusPhoto
             src={AMRITA_MEDIA.sineLab.src}
@@ -179,7 +267,7 @@ export function AttendanceTab() {
             className="hidden h-12 w-16 rounded-xl border border-[var(--border-subtle)] object-cover sm:block"
           />
           <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)]">
+            <h2 className="text-sm font-bold text-[var(--text-primary)] sm:text-base">
               Course-Wise Attendance (80% Target · 75% R.12 Floor)
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -191,41 +279,121 @@ export function AttendanceTab() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             onClick={() => setShowWhatIf((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300"
           >
-            <Calculator className="h-4 w-4" />
+            <Calculator className="h-4 w-4 shrink-0" />
             <span>What-If Simulator</span>
           </button>
           <button
             type="button"
             onClick={() => setShowHistory((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"
           >
-            <CalendarCheck2 className="h-4 w-4" />
+            <CalendarCheck2 className="h-4 w-4 shrink-0" />
             <span>Fill Past Classes</span>
           </button>
           <button
             type="button"
             onClick={() => setShowImport((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#a4123f] px-3 py-2 text-xs font-bold text-white"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#a4123f] px-3 py-2 text-xs font-bold text-white"
           >
-            <Upload className="h-4 w-4" />
+            <Upload className="h-4 w-4 shrink-0" />
             <span>Sync Portal</span>
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
           >
-            <Download className="h-4 w-4" />
-            <span>CSV</span>
+            <Download className="h-4 w-4 shrink-0" />
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
+
+      {/* 4-Tile Interactive Bento Risk Summary (Tap to filter on mobile) */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === "safe" ? "all" : "safe"))}
+          className={`card-3d rounded-2xl p-3 text-left transition active:scale-[0.98] ${
+            riskFilter === "safe" ? "ring-2 ring-emerald-500" : ""
+          }`}
+        >
+          <div className="font-mono text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
+            Safe (≥80%)
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            {safeCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">With skip buffer</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === "risk" ? "all" : "risk"))}
+          className={`card-3d rounded-2xl p-3 text-left transition active:scale-[0.98] ${
+            riskFilter === "risk" ? "ring-2 ring-red-500" : ""
+          }`}
+        >
+          <div className="font-mono text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
+            Risk (75–79.9%)
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            {riskCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">Below 80% target</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === "very_risky" ? "all" : "very_risky"))}
+          className={`card-3d rounded-2xl p-3 text-left transition active:scale-[0.98] ${
+            riskFilter === "very_risky" ? "ring-2 ring-rose-600" : ""
+          }`}
+        >
+          <div className="font-mono text-[10px] font-bold uppercase text-rose-700 dark:text-rose-400">
+            Very Risky (&lt;75%)
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-rose-600 dark:text-rose-400">
+            {veryRiskyCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">Pinned priority</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === "not_updated" ? "all" : "not_updated"))}
+          className={`card-3d rounded-2xl p-3 text-left transition active:scale-[0.98] ${
+            riskFilter === "not_updated" ? "ring-2 ring-slate-500" : ""
+          }`}
+        >
+          <div className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+            Not Updated
+          </div>
+          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            {pendingPortalCourses}
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">Awaiting 0/0 portal</div>
+        </button>
+      </div>
+
+      {riskFilter !== "all" && (
+        <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+            <Filter className="h-3.5 w-3.5 text-[#a4123f]" />
+            Showing {filteredEvaluations.length} course(s) matching filter
+          </span>
+          <button
+            type="button"
+            onClick={() => setRiskFilter("all")}
+            className="font-bold text-[#a4123f] dark:text-sky-400"
+          >
+            Show all ({evaluations.length})
+          </button>
+        </div>
+      )}
 
       {showHistory && <QuickHistory onDone={() => setShowHistory(false)} />}
 
@@ -285,6 +453,67 @@ export function AttendanceTab() {
         </div>
       ))}
 
+      {/* Ambiguous Total-Only Portal Updates */}
+      {state.ambiguousCourses.map((amb) => (
+        <div
+          key={amb.courseCode}
+          className="space-y-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs"
+        >
+          <div className="flex items-start gap-2 font-bold text-amber-800 dark:text-amber-300">
+            <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{amb.message}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {amb.pendingClasses.map((slot) => {
+              const key = `${amb.courseCode}#${slot.date}#${slot.periodNo}`;
+              const val = ambigSelections[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() =>
+                    setAmbigSelections((prev) => {
+                      const next = { ...prev };
+                      if (!val) next[key] = "present";
+                      else if (val === "present") next[key] = "absent";
+                      else delete next[key];
+                      return next;
+                    })
+                  }
+                  className={`min-h-[40px] rounded-xl border px-3 py-1.5 font-mono text-[11px] font-bold ${
+                    val === "present"
+                      ? "border-emerald-500 bg-emerald-600 text-white"
+                      : val === "absent"
+                      ? "border-red-500 bg-red-600 text-white"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)]"
+                  }`}
+                >
+                  {slot.date.slice(5)} P{slot.periodNo}{" "}
+                  {val === "present" ? "✓ Present" : val === "absent" ? "✗ Absent" : "? Tap"}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const selected = amb.pendingClasses
+                .map((s) => {
+                  const v = ambigSelections[`${amb.courseCode}#${s.date}#${s.periodNo}`];
+                  return v ? { date: s.date, periodNo: s.periodNo, portalStatus: v } : null;
+                })
+                .filter((x): x is NonNullable<typeof x> => x !== null);
+              if (selected.length > 0) {
+                resolveAmbiguousCourse(amb.courseCode, selected);
+              }
+            }}
+            className="min-h-[40px] rounded-xl bg-[#a4123f] px-3.5 py-1.5 font-bold text-white"
+          >
+            Confirm Selected Slots
+          </button>
+        </div>
+      ))}
+
       {/* Portal Paste / CSV Import Modal Panel */}
       {showImport && (
         <div className="space-y-3 rounded-2xl border border-sky-500/40 bg-[var(--bg-card)] p-4 shadow-md">
@@ -296,7 +525,7 @@ export function AttendanceTab() {
             <button
               type="button"
               onClick={() => setShowImport(false)}
-              className="text-xs text-[var(--text-secondary)]"
+              className="min-h-[36px] rounded-lg px-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
             >
               Close
             </button>
@@ -310,7 +539,7 @@ export function AttendanceTab() {
                 href="https://students.amrita.edu/client/class-attendance?academic_term_id=16"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white"
               >
                 <span>Open Amrita Portal</span>
                 <ExternalLink className="h-3 w-3" />
@@ -322,24 +551,35 @@ export function AttendanceTab() {
               confirmed counts (never adds twice).
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-medium text-[var(--text-secondary)]">
               Snapshot As-Of Date:
               <input
                 type="date"
                 value={importAsOfDate}
                 onChange={(e) => setImportAsOfDate(e.target.value)}
-                className="ml-2 min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
+                className="ml-2 min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-base text-[var(--text-primary)] sm:text-xs"
               />
             </label>
+            <button
+              type="button"
+              onClick={handlePasteClipboard}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-bold text-[var(--text-primary)]"
+            >
+              <ClipboardPaste className="h-3.5 w-3.5 text-sky-500" />
+              <span>Paste Clipboard</span>
+            </button>
           </div>
           <textarea
             rows={5}
             value={pasteRaw}
             onChange={(e) => setPasteRaw(e.target.value)}
             placeholder={"23CCE211\t15\t17\n23CCE214\t16\t20"}
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3 font-mono text-xs text-[var(--text-primary)]"
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3 font-mono text-base text-[var(--text-primary)] sm:text-xs"
           />
+          {importNote && (
+            <p className="text-xs font-medium text-sky-600 dark:text-sky-300">{importNote}</p>
+          )}
           {parsedImport && (
             <div className="space-y-2 rounded-xl bg-[var(--bg-elevated)] p-3 text-xs">
               <div className="font-bold text-[var(--text-primary)]">
@@ -362,8 +602,8 @@ export function AttendanceTab() {
                 </label>
               ))}
               {parsedImport.errors.map((err, i) => (
-                <p key={i} className="text-red-500">
-                  {err}
+                <p key={i} className="text-amber-600 dark:text-amber-300">
+                  {err} (Tap Confirm below to run AI table extraction fallback)
                 </p>
               ))}
               <div className="grid gap-1 sm:grid-cols-2">
@@ -376,11 +616,11 @@ export function AttendanceTab() {
               <button
                 type="button"
                 onClick={handleConfirmImport}
-                disabled={parsedImport.rows.length === 0 || parsedImport.errors.length > 0}
+                disabled={!pasteRaw.trim() || importBusy}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#a4123f] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>Confirm &amp; Reconcile Portal Counts</span>
+                <RefreshCw className={`h-3.5 w-3.5 ${importBusy ? "animate-spin" : ""}`} />
+                <span>{importBusy ? "Parsing..." : "Confirm & Reconcile Portal Counts"}</span>
               </button>
             </div>
           )}
@@ -390,39 +630,71 @@ export function AttendanceTab() {
       {/* What-If Simulator */}
       {showWhatIf && (
         <div className="space-y-3 rounded-2xl border border-sky-500/30 bg-[var(--bg-card)] p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                What-If Absence Simulator{" "}
-                <span className="ml-1 rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] uppercase text-sky-600 dark:text-sky-300">
-                  Projection (Unsaved)
-                </span>
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Pick date(s) to preview before/after percentages for Group {activeGroup}. Nothing saves
-                until you confirm.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                value={newSimDate}
-                onChange={(e) => setNewSimDate(e.target.value)}
-                className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (newSimDate && !simDates.includes(newSimDate)) {
-                    setSimDates([...simDates, newSimDate]);
-                  }
-                }}
-                className="min-h-[40px] rounded-lg bg-sky-600 px-3 text-xs font-bold text-white"
-              >
-                Add Date
-              </button>
-            </div>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setWhatIfExpanded((v) => !v)}
+              className="flex min-w-0 flex-1 items-start justify-between gap-2 text-left"
+            >
+              <div>
+                <h3 className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-[var(--text-primary)]">
+                  <span>What-If Absence Simulator</span>
+                  <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] uppercase text-sky-600 dark:text-sky-300">
+                    Projection (Unsaved)
+                  </span>
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Pick date(s) to preview before/after percentages for Group {activeGroup}. Nothing saves
+                  until you confirm.
+                </p>
+              </div>
+              <span className="mt-0.5 rounded-lg bg-[var(--bg-elevated)] p-1.5 text-[var(--text-secondary)]">
+                {whatIfExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </span>
+            </button>
           </div>
+
+          {whatIfExpanded && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  value={newSimDate}
+                  onChange={(e) => setNewSimDate(e.target.value)}
+                  className="min-h-[40px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-base text-[var(--text-primary)] sm:flex-none sm:text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newSimDate && !simDates.includes(newSimDate)) {
+                      setSimDates([...simDates, newSimDate]);
+                    }
+                  }}
+                  className="min-h-[40px] rounded-lg bg-sky-600 px-3 text-xs font-bold text-white"
+                >
+                  Add Date
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const t = getTomorrowIso();
+                    if (!simDates.includes(t)) setSimDates([...simDates, t]);
+                  }}
+                  className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  + Tomorrow
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const f = getUpcomingWeekdayIso(5);
+                    if (!simDates.includes(f)) setSimDates([...simDates, f]);
+                  }}
+                  className="min-h-[40px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  + Next Fri
+                </button>
+              </div>
 
           <div className="flex flex-wrap gap-1.5">
             {simDates.map((d) => (
@@ -498,7 +770,7 @@ export function AttendanceTab() {
                 <button
                   type="button"
                   onClick={() => setConfirmSaveOpen(true)}
-                  className="min-h-[44px] rounded-xl border border-[#a4123f]/40 bg-[#a4123f]/10 px-4 py-2 text-xs font-bold text-[#a4123f] dark:text-rose-300"
+                  className="min-h-[44px] w-full rounded-xl border border-[#a4123f]/40 bg-[#a4123f]/10 px-4 py-2 text-xs font-bold text-[#a4123f] dark:text-rose-300 sm:w-auto"
                 >
                   Save Simulated Absence...
                 </button>
@@ -527,52 +799,14 @@ export function AttendanceTab() {
               )}
             </div>
           )}
+            </>
+          )}
         </div>
       )}
 
-      {/* 4-Tile Bento Risk Summary */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="card-3d rounded-2xl p-3">
-          <div className="font-mono text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
-            Safe (≥80%)
-          </div>
-          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
-            {safeCourses}
-          </div>
-          <div className="text-[11px] text-[var(--text-secondary)]">With skip buffer</div>
-        </div>
-        <div className="card-3d rounded-2xl p-3">
-          <div className="font-mono text-[10px] font-bold uppercase text-red-600 dark:text-red-400">
-            Risk (75–79.9%)
-          </div>
-          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
-            {riskCourses}
-          </div>
-          <div className="text-[11px] text-[var(--text-secondary)]">Below 80% target</div>
-        </div>
-        <div className="card-3d rounded-2xl p-3">
-          <div className="font-mono text-[10px] font-bold uppercase text-rose-700 dark:text-rose-400">
-            Very Risky (&lt;75%)
-          </div>
-          <div className="mt-1 font-display text-2xl font-extrabold text-rose-600 dark:text-rose-400">
-            {veryRiskyCourses}
-          </div>
-          <div className="text-[11px] text-[var(--text-secondary)]">Pinned priority</div>
-        </div>
-        <div className="card-3d rounded-2xl p-3">
-          <div className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
-            Not Updated
-          </div>
-          <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
-            {pendingPortalCourses}
-          </div>
-          <div className="text-[11px] text-[var(--text-secondary)]">Awaiting 0/0 portal</div>
-        </div>
-      </div>
-
       {/* Course Cards (VERY RISKY pinned to top) */}
       <div className="grid gap-3 md:grid-cols-2">
-        {evaluations.map((ev) => {
+        {filteredEvaluations.map((ev) => {
           const isVeryRisky = ev.riskLevel === "very_risky";
           return (
             <Tilt3DCard
@@ -648,6 +882,30 @@ export function AttendanceTab() {
                   Rem: {ev.remainingHours}h · Planned: {ev.plannedHours}h
                 </span>
               </div>
+
+              {/* 75% / 80% visual threshold bar */}
+              {ev.worstCase.conducted > 0 && ev.worstCase.percent !== null && (
+                <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      isVeryRisky
+                        ? "bg-rose-600"
+                        : ev.riskLevel === "risk"
+                        ? "bg-red-500"
+                        : "bg-emerald-500"
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(0, ev.worstCase.percent))}%` }}
+                  />
+                  <span
+                    title="75% Floor"
+                    className="absolute inset-y-0 left-[75%] w-0.5 bg-rose-400/80"
+                  />
+                  <span
+                    title="80% Target"
+                    className="absolute inset-y-0 left-[80%] w-0.5 bg-emerald-400/90"
+                  />
+                </div>
+              )}
 
               <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
                 {ev.pendingCount > 0 && (

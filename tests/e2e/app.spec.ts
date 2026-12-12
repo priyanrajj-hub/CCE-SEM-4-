@@ -57,4 +57,49 @@ test.describe("Amrita CCE Sem IV PWA — End-to-End Flow", () => {
     await page.getByRole("button", { name: /Log Out \(Switch Student\)/i }).click();
     await expect(page.getByText("II Year B.Tech CCE (Sem IV) Setup")).toBeVisible();
   });
+
+  test("fits narrow 360px mobile viewport without horizontal overflow and supports mobile filters/views", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/");
+
+    const assertNoOverflow = async () => {
+      const overflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      });
+      expect(overflow).toBeLessThanOrEqual(1);
+    };
+
+    await page.getByRole("button", { name: "I understand" }).click();
+    await assertNoOverflow();
+
+    await page.getByRole("button", { name: /Load Sample Sem IV Data/i }).click();
+    await assertNoOverflow();
+
+    // Today tab: date stepper
+    await page.getByRole("button", { name: "Previous day" }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await assertNoOverflow();
+
+    // Attendance tab: filter by Very Risky tile
+    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Attendance" }).click();
+    await assertNoOverflow();
+    await page.getByRole("button", { name: /Very Risky/i }).click();
+    await expect(page.getByText(/Showing 1 course\(s\) matching filter/i)).toBeVisible();
+    await page.getByRole("button", { name: /Show all/i }).click();
+
+    // Calendar tab: mobile day-by-day weekly timetable selector
+    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Calendar" }).click();
+    await assertNoOverflow();
+    await page.getByRole("button", { name: "Wed", exact: true }).click();
+    await expect(page.getByText("23CCE285").first()).toBeVisible();
+
+    // Chat & Profile tabs: no horizontal overflow
+    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Chat" }).click();
+    await assertNoOverflow();
+
+    await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Profile" }).click();
+    await assertNoOverflow();
+  });
 });

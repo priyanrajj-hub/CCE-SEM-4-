@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
+  ClipboardPaste,
   Download,
   ExternalLink,
   Grid,
@@ -444,11 +445,11 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                 Enter &ldquo;0 of 0&rdquo; or Skip for courses not yet updated on students.amrita.edu.
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
               <button
                 type="button"
                 onClick={() => setEntryMode("history")}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
                   entryMode === "history"
                     ? "bg-[#a4123f] text-white"
                     : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -460,7 +461,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
               <button
                 type="button"
                 onClick={() => setEntryMode("counts")}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
                   entryMode === "counts"
                     ? "bg-[#a4123f] text-white"
                     : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -472,7 +473,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
               <button
                 type="button"
                 onClick={() => setEntryMode("grid")}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
                   entryMode === "grid"
                     ? "bg-[#a4123f] text-white"
                     : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -484,7 +485,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
               <button
                 type="button"
                 onClick={() => setEntryMode("paste")}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
                   entryMode === "paste"
                     ? "bg-[#a4123f] text-white"
                     : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -543,11 +544,28 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
 
           {entryMode === "paste" && (
             <div className="space-y-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3.5">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Paste rows from your portal table or CSV (e.g.{" "}
-                <code className="font-mono">23CCE211, 14, 16</code>). We never store your password or
-                scrape the portal.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 flex-1 text-xs text-[var(--text-secondary)]">
+                  Paste rows from your portal table or CSV (e.g.{" "}
+                  <code className="font-mono">23CCE211, 14, 16</code>). We never store your password or
+                  scrape the portal.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigator.clipboard
+                      ?.readText()
+                      .then((t) => {
+                        if (t) setPasteText(t);
+                      })
+                      .catch(() => undefined)
+                  }
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-xs font-bold text-[var(--text-primary)]"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-sky-500" />
+                  <span>Paste</span>
+                </button>
+              </div>
               <textarea
                 rows={5}
                 value={pasteText}
@@ -667,6 +685,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                       <span className="text-[11px] text-[var(--text-secondary)]">Present (hrs)</span>
                       <input
                         type="number"
+                        inputMode="numeric"
                         min={0}
                         disabled={val.skipped}
                         value={val.attended}
@@ -676,13 +695,14 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                             [c.code]: { ...prev[c.code], attended: e.target.value },
                           }))
                         }
-                        className="mt-0.5 min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-mono text-sm text-[var(--text-primary)] disabled:opacity-40"
+                        className="mt-0.5 min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-mono text-base text-[var(--text-primary)] disabled:opacity-40 sm:text-sm"
                       />
                     </label>
                     <label className="sm:col-span-3">
                       <span className="text-[11px] text-[var(--text-secondary)]">Total held (hrs)</span>
                       <input
                         type="number"
+                        inputMode="numeric"
                         min={0}
                         disabled={val.skipped}
                         value={val.conducted}
@@ -692,7 +712,7 @@ export function OnboardingWizard({ onDone }: { onDone?: () => void }) {
                             [c.code]: { ...prev[c.code], conducted: e.target.value },
                           }))
                         }
-                        className="mt-0.5 min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-mono text-sm text-[var(--text-primary)] disabled:opacity-40"
+                        className="mt-0.5 min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-mono text-base text-[var(--text-primary)] disabled:opacity-40 sm:text-sm"
                       />
                     </label>
                     <div className="flex justify-end sm:col-span-1">

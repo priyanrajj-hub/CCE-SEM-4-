@@ -57,6 +57,7 @@ export function AppShell() {
   const [editingOnboarding, setEditingOnboarding] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const [dismissedEmailNudge, setDismissedEmailNudge] = useState(false);
   const cloudEnabled = isSupabaseConfigured();
 
   useEffect(() => {
@@ -80,15 +81,15 @@ export function AppShell() {
     hydrated && (!state.profile.onboardingCompleted || editingOnboarding);
 
   return (
-    <div className="depth-stage min-h-screen pb-24 sm:pb-10">
+    <div className="depth-stage min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-10">
       <DisclaimerModal />
       <VideoGuideModal open={videoOpen} onClose={() => setVideoOpen(false)} />
 
       {/* Top Amrita ECE / CCE Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/85 shadow-sm backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-[#a4123f]/30 bg-white shadow-sm">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#a4123f]/30 bg-white shadow-sm sm:h-10 sm:w-10">
               <CampusPhoto
                 src={AMRITA_MEDIA.campusCourtyard.src}
                 fallback={AMRITA_MEDIA.campusCourtyard.fallback}
@@ -97,13 +98,13 @@ export function AppShell() {
               />
               <Cpu className="sr-only" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-extrabold tracking-tight text-[var(--text-primary)] sm:text-base">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="truncate font-display text-sm font-extrabold tracking-tight text-[var(--text-primary)] sm:text-base">
                   Amrita CCE Sem IV
                 </span>
-                <span className="rounded-md bg-[#a4123f]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#a4123f] dark:text-rose-300">
-                  Chennai · AB-005 · Grp {activeGroup}
+                <span className="whitespace-nowrap rounded-md bg-[#a4123f]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#a4123f] dark:text-rose-300">
+                  <span className="hidden sm:inline">Chennai · AB-005 · </span>Grp {activeGroup}
                 </span>
               </div>
               <p className="hidden text-[11px] text-[var(--text-secondary)] sm:block">
@@ -112,7 +113,7 @@ export function AppShell() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {!showOnboarding && (
               <button
                 type="button"
@@ -146,9 +147,9 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => setActiveTab("attendance")}
-                className="rounded-full bg-rose-900 px-2.5 py-1 text-[11px] font-extrabold text-rose-50"
+                className="whitespace-nowrap rounded-full bg-rose-900 px-2 py-1 text-[10px] font-extrabold text-rose-50 sm:px-2.5 sm:text-[11px]"
               >
-                {veryRiskyCount} VERY RISKY
+                {veryRiskyCount} <span className="hidden xs:inline">VERY </span>RISKY
               </button>
             )}
             {!showOnboarding && riskCount > 0 && (
@@ -164,7 +165,7 @@ export function AppShell() {
               type="button"
               onClick={() => setVideoOpen(true)}
               aria-label="Watch How-To Walkthrough Video"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#a4123f]/50"
+              className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#a4123f]/50"
             >
               <PlayCircle className="h-4 w-4 text-[#a4123f]" />
               <span className="hidden sm:inline">Guide Video</span>
@@ -175,7 +176,7 @@ export function AppShell() {
                 onClick={() => void logOut()}
                 aria-label="Log Out"
                 title="Log Out & Switch Student"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-red-500/40"
+                className="hidden h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-red-500/40 sm:inline-flex"
               >
                 <LogOut className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                 <span className="hidden md:inline">Log Out</span>
@@ -226,7 +227,7 @@ export function AppShell() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-5">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-5">
         {!hydrated ? (
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-secondary)]">
             Loading CCE Sem IV workspace...
@@ -263,19 +264,29 @@ export function AppShell() {
                 </div>
               </div>
             )}
-            {!state.profile.collegeEmail && activeTab !== "profile" && (
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs">
-                <span className="text-[var(--text-primary)]">
+            {!state.profile.collegeEmail && activeTab !== "profile" && !dismissedEmailNudge && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-xs">
+                <span className="min-w-0 flex-1 text-[var(--text-primary)]">
                   Connect your <strong>@ch.students.amrita.edu</strong> email to link and sync only
                   your own class attendance data.
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("profile")}
-                  className="min-h-[36px] rounded-xl bg-sky-600 px-3 py-1 font-bold text-white"
-                >
-                  Connect Email
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("profile")}
+                    className="min-h-[36px] rounded-xl bg-sky-600 px-3 py-1 font-bold text-white"
+                  >
+                    Connect Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedEmailNudge(true)}
+                    aria-label="Dismiss email reminder"
+                    className="min-h-[36px] rounded-xl px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-card)]"
+                  >
+                    Later
+                  </button>
+                </div>
               </div>
             )}
             {activeTab === "today" && <TodayTab />}
@@ -304,21 +315,36 @@ export function AppShell() {
       {!showOnboarding && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-1 py-1.5 backdrop-blur-md sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-8px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:hidden"
         >
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.key;
+            const alertCount = t.key === "attendance" ? veryRiskyCount + riskCount : 0;
             return (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => setActiveTab(t.key)}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold ${
-                  active ? "text-[#a4123f] dark:text-amber-400" : "text-[var(--text-secondary)]"
+                aria-current={active ? "page" : undefined}
+                className={`relative flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition active:scale-95 ${
+                  active
+                    ? "bg-[#a4123f]/10 text-[#a4123f] dark:bg-amber-400/10 dark:text-amber-400"
+                    : "text-[var(--text-secondary)]"
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <div className="relative">
+                  <Icon className="h-5 w-5" />
+                  {alertCount > 0 && (
+                    <span
+                      className={`absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9px] font-extrabold text-white ${
+                        veryRiskyCount > 0 ? "bg-rose-700" : "bg-red-600"
+                      }`}
+                    >
+                      {alertCount}
+                    </span>
+                  )}
+                </div>
                 <span>{t.label}</span>
               </button>
             );

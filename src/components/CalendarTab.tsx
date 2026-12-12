@@ -14,10 +14,22 @@ import {
 } from "@/lib/timetable/schedule";
 import type { ClassOverride } from "@/lib/types";
 
+type WeekdayShort = "Mon" | "Tue" | "Wed" | "Thu" | "Fri";
+const WEEKDAYS: WeekdayShort[] = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+function getDefaultWeekday(): WeekdayShort {
+  const iso = toIstDateString();
+  const d = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  if (d >= 1 && d <= 5) return WEEKDAYS[d - 1];
+  return "Mon";
+}
+
 export function CalendarTab() {
   const { state, activeGroup, updateProfileFields, proposeOverride, decideOverride } = useAppStore();
   const [selectedDate, setSelectedDate] = useState(() => toIstDateString());
   const [selectedMonth, setSelectedMonth] = useState("2026-12");
+  const [mobileMatrixDay, setMobileMatrixDay] = useState<WeekdayShort>(getDefaultWeekday);
+  const [monthFilter, setMonthFilter] = useState<"all" | "holiday" | "exam" | "special">("all");
 
   // Override proposal form
   const [ovAction, setOvAction] = useState<ClassOverride["action"]>("cancel");
@@ -31,10 +43,20 @@ export function CalendarTab() {
     [selectedDate, activeGroup, state.overrides]
   );
 
-  const monthDays = useMemo(
-    () => CALENDAR_DAYS.filter((d) => d.date.startsWith(selectedMonth)),
-    [selectedMonth]
-  );
+  const monthDays = useMemo(() => {
+    const base = CALENDAR_DAYS.filter((d) => d.date.startsWith(selectedMonth));
+    if (monthFilter === "holiday") return base.filter((d) => d.dayType === "holiday");
+    if (monthFilter === "exam") {
+      return base.filter(
+        (d) =>
+          d.dayType === "midterm_exam" ||
+          d.dayType === "practical_exam" ||
+          d.dayType === "endsem_exam"
+      );
+    }
+    if (monthFilter === "special") return base.filter((d) => Boolean(d.followsWeekday));
+    return base;
+  }, [selectedMonth, monthFilter]);
 
   const countdowns = useMemo(() => getExamCountdowns(), []);
 
@@ -95,7 +117,7 @@ export function CalendarTab() {
             </button>
           </div>
 
-          <div className="mt-3 grid gap-2 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {countdowns.map((m) => (
               <div
                 key={m.label}
@@ -114,7 +136,7 @@ export function CalendarTab() {
         </div>
       </Tilt3DCard>
 
-      {/* Weekly Timetable Matrix (Mon-Fri x P1-P8) */}
+      {/* Weekly Timetable Matrix (Mobile Day Cards + Desktop Mon-Fri x P1-P8 Table) */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
@@ -125,7 +147,79 @@ export function CalendarTab() {
             Prayer 08:20–08:25 · Tea 10:05–10:20 · Lunch 12:00–12:50
           </span>
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Mobile-native Day Selector + Period Cards */}
+        <div className="space-y-3 md:hidden">
+          <div className="grid grid-cols-5 gap-1.5">
+            {WEEKDAYS.map((day) => (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setMobileMatrixDay(day)}
+                className={`min-h-[40px] rounded-xl font-mono text-xs font-bold transition ${
+                  mobileMatrixDay === day
+                    ? "bg-[#a4123f] text-white shadow-sm"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {day}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-2">
+            {PERIODS.map((p) => {
+              const slot = TIMETABLE_SLOTS.find(
+                (s) =>
+                  s.weekday === mobileMatrixDay &&
+                  s.periodNo === p.periodNo &&
+                  (s.labGroup === null || s.labGroup === activeGroup)
+              );
+              if (!slot) {
+                return (
+                  <div
+                    key={p.periodNo}
+                    className="flex items-center justify-between rounded-xl border border-dashed border-[var(--border-subtle)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]"
+                  >
+                    <span>
+                      {p.label} · {p.startTime}–{p.endTime}
+                    </span>
+                    <span>{p.isRemedial ? "Remedial / Free" : "Free Slot"}</span>
+                  </div>
+                );
+              }
+              const course = COURSE_MAP[slot.courseCode];
+              const isLab = course?.ltp.startsWith("0-0-");
+              return (
+                <div
+                  key={p.periodNo}
+                  className={`rounded-xl border p-2.5 text-xs ${
+                    isLab
+                      ? "border-sky-500/30 bg-sky-500/10"
+                      : "border-[#a4123f]/25 bg-[#a4123f]/5"
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                    <span className="text-[#a4123f] dark:text-rose-300">
+                      {p.label} · {p.startTime}–{p.endTime}
+                    </span>
+                    <span className="text-sky-700 dark:text-sky-300">
+                      {slot.roomOverride ?? course?.room}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                    <span className="font-mono">{slot.courseCode}</span> · {course?.title}
+                  </div>
+                  {course?.faculty && (
+                    <div className="text-[11px] text-[var(--text-secondary)]">{course.faculty}</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Desktop / Tablet Matrix */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[680px] border-collapse text-left font-mono text-[11px]">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
@@ -218,58 +312,88 @@ export function CalendarTab() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {monthDays.map((day) => {
-              const isSelected = day.date === selectedDate;
-              const isHol = day.dayType === "holiday";
-              const isExam =
-                day.dayType === "midterm_exam" ||
-                day.dayType === "practical_exam" ||
-                day.dayType === "endsem_exam";
-              return (
-                <button
-                  key={day.date}
-                  type="button"
-                  onClick={() => setSelectedDate(day.date)}
-                  className={`min-h-[60px] rounded-xl border p-2 text-left text-xs transition ${
-                    isSelected
-                      ? "border-[#a4123f] ring-2 ring-[#a4123f]/40"
-                      : "border-[var(--border-subtle)]"
-                  } ${
-                    isHol
-                      ? "bg-amber-500/10"
-                      : isExam
-                      ? "bg-sky-500/10"
-                      : day.cdCode
-                      ? "bg-[var(--bg-elevated)]"
-                      : "bg-[var(--bg-page)] opacity-70"
-                  }`}
-                >
-                  <div className="flex items-center justify-between font-mono text-[11px] font-bold">
-                    <span>
-                      {day.date.slice(5)} ({day.weekday})
-                    </span>
-                    {day.cdCode && (
-                      <span className="rounded bg-[#a4123f]/15 px-1.5 text-[10px] text-[#a4123f] dark:text-rose-300">
-                        {day.cdCode}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 truncate text-[10px] text-[var(--text-secondary)]">
-                    {day.followsWeekday
-                      ? `Follows ${day.followsWeekday} TT`
-                      : day.note || day.dayType.replace("_", " ")}
-                  </div>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { key: "all", label: "All Days" },
+                { key: "holiday", label: "Holidays" },
+                { key: "exam", label: "Exams" },
+                { key: "special", label: "Special Sat" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setMonthFilter(f.key)}
+                className={`min-h-[32px] rounded-full px-2.5 text-[11px] font-semibold ${
+                  monthFilter === f.key
+                    ? "bg-sky-600 text-white"
+                    : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
+
+          {monthDays.length === 0 ? (
+            <p className="rounded-xl bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-secondary)]">
+              No matching days in {selectedMonth} for this filter.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {monthDays.map((day) => {
+                const isSelected = day.date === selectedDate;
+                const isHol = day.dayType === "holiday";
+                const isExam =
+                  day.dayType === "midterm_exam" ||
+                  day.dayType === "practical_exam" ||
+                  day.dayType === "endsem_exam";
+                return (
+                  <button
+                    key={day.date}
+                    type="button"
+                    onClick={() => setSelectedDate(day.date)}
+                    className={`min-h-[60px] rounded-xl border p-2 text-left text-xs transition ${
+                      isSelected
+                        ? "border-[#a4123f] ring-2 ring-[#a4123f]/40"
+                        : "border-[var(--border-subtle)]"
+                    } ${
+                      isHol
+                        ? "bg-amber-500/10"
+                        : isExam
+                        ? "bg-sky-500/10"
+                        : day.cdCode
+                        ? "bg-[var(--bg-elevated)]"
+                        : "bg-[var(--bg-page)] opacity-70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                      <span>
+                        {day.date.slice(5)} ({day.weekday})
+                      </span>
+                      {day.cdCode && (
+                        <span className="rounded bg-[#a4123f]/15 px-1.5 text-[10px] text-[#a4123f] dark:text-rose-300">
+                          {day.cdCode}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 truncate text-[10px] text-[var(--text-secondary)]">
+                      {day.followsWeekday
+                        ? `Follows ${day.followsWeekday} TT`
+                        : day.note || day.dayType.replace("_", " ")}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Selected Day Schedule + Class Rep Overrides */}
         <div className="space-y-4 lg:col-span-5">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-mono text-sm font-bold text-[var(--text-primary)]">
                 {selectedDate} · {schedule.calendarDay?.cdCode ?? schedule.calendarDay?.dayType ?? ""}
               </h3>
@@ -277,7 +401,7 @@ export function CalendarTab() {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="min-h-[36px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 font-mono text-xs"
+                className="min-h-[38px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 font-mono text-base sm:text-xs"
               />
             </div>
 

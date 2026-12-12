@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { BookOpen, Bot, CheckCircle2, Send, ShieldAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Bot, CheckCircle2, Send, ShieldAlert, Trash2 } from "lucide-react";
 import { CampusPhoto } from "@/components/CampusPhoto";
 import { CircuitOrb3D } from "@/components/ui3d/CircuitOrb3D";
 import { Tilt3DCard } from "@/components/ui3d/Tilt3DCard";
@@ -32,6 +32,14 @@ export function ChatTab() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages, loading]);
 
   async function sendQuestion(question: string) {
     const trimmed = question.trim();
@@ -113,22 +121,39 @@ export function ChatTab() {
         <p>{DISCLAIMER_TEXT}</p>
       </div>
 
-      {/* Suggested prompts */}
-      <div className="flex flex-wrap gap-2">
-        {SUGGESTED_PROMPTS.map((prompt) => (
+      {/* Suggested prompts (horizontal swipeable strip on mobile) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+          {SUGGESTED_PROMPTS.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => sendQuestion(prompt)}
+              className="min-h-[40px] shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-sm transition hover:border-[#a4123f] active:scale-95"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+        {messages.length > 0 && (
           <button
-            key={prompt}
             type="button"
-            onClick={() => sendQuestion(prompt)}
-            className="min-h-[40px] rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-sm transition hover:border-[#a4123f]"
+            onClick={() => setMessages([])}
+            aria-label="Clear chat"
+            title="Clear chat"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            {prompt}
+            <Trash2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Clear</span>
           </button>
-        ))}
+        )}
       </div>
 
       {/* Chat Transcript */}
-      <div className="card-3d min-h-[320px] max-h-[520px] space-y-3 overflow-y-auto rounded-3xl p-4">
+      <div
+        ref={scrollRef}
+        className="card-3d h-[calc(100dvh-23rem)] min-h-[260px] max-h-[540px] space-y-3 overflow-y-auto overscroll-contain rounded-2xl p-3.5 sm:rounded-3xl sm:p-4"
+      >
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center py-6 text-center text-xs text-[var(--text-secondary)]">
             <Tilt3DCard intensity={4} className="mb-4 overflow-hidden rounded-2xl border border-[var(--border-subtle)] shadow-md">
@@ -247,7 +272,7 @@ export function ChatTab() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask e.g. 'I am absent on Friday' or '23CCE214 textbook'..."
-          className="min-h-[48px] flex-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 text-sm text-[var(--text-primary)]"
+          className="min-h-[48px] min-w-0 flex-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 text-base text-[var(--text-primary)] sm:px-4 sm:text-sm"
         />
         <button
           type="submit"
